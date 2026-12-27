@@ -1,0 +1,250 @@
+package net.donila.friend.alive.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class MemoryTest {
+    private static final String YOU = "player-1";
+    private static final long REAL_DAY = 20815;
+    private static final Place HOME = new Place("minecraft:overworld", 0, 64, 0, List.of("roof", "field"), 0);
+    private static final Place RIVER = new Place("minecraft:overworld", 100, 63, 0, List.of("river"), 100);
+    private static final Place FOREST = new Place("minecraft:overworld", 100, 70, 200, List.of("forest"), 224);
+
+    private final Memory memory = new Memory(7);
+    private long tick;
+    private long realDay = REAL_DAY;
+    private String weather = "";
+    private Now.Gaze gaze = Now.Gaze.NOTHING;
+
+    /** Lives through the given number of seconds of the game. */
+    private void live(int seconds, Place place, String deed) {
+        for (int i = 0; i < seconds; i++) {
+            tick += 20;
+            memory.step(new Now(Moment.at(tick, tick, realDay), place, gaze, weather, deed, 0.7, 0.7, false));
+        }
+    }
+
+    private void toMorningOfNextDay() {
+        tick = Moment.DAY_TICKS * (memory.now().at().day() + 1) + 100;
+    }
+
+    private String ask(String question) {
+        Answers.Intent intent = Answers.Intent.of(question);
+        assertNotNull(intent, question);
+        return Answers.answer(intent, memory, YOU, Lang.detect(question, Lang.EN));
+    }
+
+    @Test
+    void knowsWhereHeIsAndWhatHeLooksAt() {
+        gaze = new Now.Gaze(Now.Gaze.Kind.CREATURE, "Корова", 5);
+        weather = "rain";
+        live(5, RIVER, "look");
+        assertEquals("Мы у реки, далеко от дома, идёт дождь.", ask("Где мы?"));
+        assertEquals("We are by a river, far from home, it is raining.", ask("where are we"));
+        assertEquals("Estamos junto a un río, lejos de casa, está lloviendo.", ask("¿Dónde estamos?"));
+        assertTrue(ask("на что ты смотришь?").contains("Корова"));
+        gaze = Now.Gaze.NOTHING;
+        live(1, RIVER, "look");
+        assertFalse(ask("куда смотришь").contains("Корова"), "a gaze must not outlive the moment");
+    }
+
+    @Test
+    void remembersWhereHeCameFromAndWhatHeDidThere() {
+        live(60, RIVER, "fish");
+        live(3, new Place("minecraft:overworld", 100, 66, 90, List.of("field"), 134), "follow");
+        live(30, FOREST, "berries");
+        String answer = ask("Откуда ты пришёл?");
+        assertTrue(answer.contains("у реки"), answer);
+        assertTrue(answer.contains("возился с рыбой"), answer);
+        assertTrue(answer.contains("с севера"), answer);
+        assertFalse(answer.contains("в поле"), "a place only passed by is not where he came from: " + answer);
+    }
+
+    @Test
+    void remembersYesterdayAfterTheGameWasClosed(@TempDir Path world) throws Exception {
+        live(5, HOME, "home");
+        memory.meet(YOU, "Sasha");
+        live(120, RIVER, "fish");
+        memory.write(Event.Kind.GIFT, "Лосось", YOU, "Sasha");
+        memory.hear(YOU, "Я люблю подсолнухи!");
+        MemoryFile file = new MemoryFile(world, "cat");
+        file.save(memory);
+
+        Memory next = file.load(7);
+        long later = tick + 400;
+        Now now = new Now(Moment.at(later, Moment.DAY_TICKS + 200, realDay + 1), HOME, gaze, "", "home", 0.7, 0.7, false);
+        next.step(now);
+        next.meet(YOU, "Sasha");
+        String told = Answers.answer(Answers.Intent.of("что мы делали вчера?"), next, YOU, Lang.RU);
+        assertTrue(told.startsWith("В прошлый раз я возился с рыбой"), told);
+        assertTrue(told.contains("получил от тебя подарок: Лосось") || told.contains("познакомился с тобой"), told);
+        String about = Answers.answer(Answers.Intent.of("что ты помнишь обо мне?"), next, YOU, Lang.RU);
+        assertTrue(about.contains("«Я люблю подсолнухи»"), about);
+        assertEquals(Initiative.Topic.GREETING, next.wantsToSay(YOU, false, new Random(1)));
+    }
+
+    @Test
+    void damagedFileIsSetAsideAndNotOverwritten(@TempDir Path world) throws Exception {
+        Files.writeString(world.resolve("cat.json"), "{ this is not json");
+        assertNotNull(new MemoryFile(world, "cat").load(1));
+        assertEquals("{ this is not json", Files.readString(world.resolve("cat.json.broken")));
+    }
+
+    @Test
+    void plansTheDayAndChecksItAgainstWhatHappened() {
+        live(1, HOME, null);
+        List<DayPlan.Item> plan = memory.plan().items();
+        assertEquals(3, plan.size());
+        assertTrue(ask("какие у тебя планы?").startsWith("Сегодня хочу "));
+        String first = plan.get(0).deed();
+        live(9, HOME, first);
+        assertEquals(DayPlan.Status.PLANNED, memory.plan().items().get(0).status());
+        live(2, HOME, first);
+        assertEquals(DayPlan.Status.DONE, memory.plan().items().get(0).status());
+        assertTrue(ask("планы?").contains("Уже успел: "));
+
+        weather = "rain";
+        live(400, HOME, "home");
+        weather = "";
+        toMorningOfNextDay();
+        live(1, HOME, null);
+        assertTrue(memory.yesterdayPlan().items().stream().filter(item -> item.status() == DayPlan.Status.DROPPED)
+            .allMatch(item -> item.reason() == DayPlan.Reason.RAIN));
+        assertTrue(memory.plan().items().stream().anyMatch(item -> item.why() == DayPlan.Why.NOT_FINISHED));
+    }
+
+    @Test
+    void aHungryCatPlansToEatFirst() {
+        Now hungry = new Now(Moment.at(20, 20, realDay), HOME, gaze, "", null, 0.1, 0.9, false);
+        memory.step(hungry);
+        assertEquals("eat", memory.plan().items().get(0).deed());
+    }
+
+    @Test
+    void aHabitStaysAGuess() {
+        for (int day = 0; day < 3; day++) {
+            live(20, RIVER, "fish");
+            toMorningOfNextDay();
+        }
+        live(1, HOME, null);
+        assertEquals("fish", memory.habits().get(0).deed());
+        assertEquals(3, memory.habits().get(0).days());
+        assertTrue(memory.facts().about(YOU, Facts.Status.TOLD).isEmpty(), "watching is not being told");
+    }
+
+    @Test
+    void smallThingsFadeAndImportantOnesStay() {
+        live(2, HOME, "home");
+        memory.write(Event.Kind.THUNDER, "", "", "");
+        memory.write(Event.Kind.HOME_FOUND, "", "", "");
+        for (int day = 0; day < 40; day++) {
+            if (day == 5 || day == 6) realDay++;
+            toMorningOfNextDay();
+            live(1, HOME, "home");
+            if (day >= 5) memory.write(Event.Kind.SAW, "Корова", "", "");
+        }
+        assertFalse(memory.journal().has(Event.Kind.THUNDER, ""));
+        assertTrue(memory.journal().has(Event.Kind.HOME_FOUND, ""));
+        assertTrue(memory.journal().pages().stream().anyMatch(page -> page.faded().containsKey(Event.Kind.THUNDER)));
+    }
+
+    @Test
+    void latestRealDaysAreKeptWhole() {
+        live(2, HOME, "home");
+        memory.write(Event.Kind.THUNDER, "", "", "");
+        realDay++;
+        for (int day = 0; day < 60; day++) {
+            toMorningOfNextDay();
+            live(1, HOME, "home");
+        }
+        assertTrue(memory.journal().has(Event.Kind.THUNDER, ""), "yesterday evening must survive any number of game days");
+    }
+
+    @Test
+    void aPromiseIsBroughtUpOnceAndThenLetGo() {
+        live(2, HOME, "home");
+        assertNotNull(memory.hear(YOU, "Завтра построим мост через реку").promise());
+        assertNull(memory.promises().toMention(YOU, memory.now().at()), "not on the same day");
+        toMorningOfNextDay();
+        live(1, HOME, "home");
+        String words = Persona.opening(Initiative.Topic.PROMISE, memory, YOU, Lang.RU);
+        assertTrue(words.contains("построим мост") && words.contains("Можно и не сегодня"), words);
+        assertNull(memory.promises().toMention(YOU, memory.now().at()));
+        realDay++;
+        for (int day = 0; day < Promises.LET_GO_AFTER_DAYS + 1; day++) {
+            toMorningOfNextDay();
+            live(1, HOME, "home");
+        }
+        assertTrue(memory.promises().open(YOU).isEmpty());
+    }
+
+    @Test
+    void timeApartDoesNotHurtTheFriendship() {
+        live(2, HOME, "home");
+        for (int day = 0; day < 20; day++) {
+            memory.meet(YOU, "Sasha");
+            memory.write(Event.Kind.GIFT, "Рыба", YOU, "Sasha");
+            toMorningOfNextDay();
+            live(1, HOME, "home");
+        }
+        Bond.Stage before = memory.bond(YOU).stage();
+        tick += Moment.DAY_TICKS * 500;
+        realDay += 300;
+        live(1, HOME, "home");
+        memory.meet(YOU, "Sasha");
+        assertEquals(before, memory.bond(YOU).stage());
+        assertFalse(ChildSafety.check(Persona.opening(Initiative.Topic.GREETING, memory, YOU, Lang.RU)).ok() == false,
+            "a greeting after a long absence must not blame");
+    }
+
+    @Test
+    void forgetsAPlayerOnRequest() {
+        live(2, HOME, "home");
+        memory.meet(YOU, "Sasha");
+        memory.meet("player-2", "Kim");
+        memory.hear(YOU, "я люблю кактусы");
+        ask("Забудь всё обо мне");
+        assertTrue(memory.facts().about(YOU, Facts.Status.TOLD).isEmpty());
+        assertFalse(memory.journal().has(Event.Kind.MET, YOU));
+        assertTrue(memory.journal().has(Event.Kind.MET, "player-2"), "another player's memories are not his to erase");
+    }
+
+    @Test
+    void moodPassesAndComesFromEvents() {
+        live(2, HOME, "home");
+        memory.write(Event.Kind.BLAST, "", "", "");
+        memory.write(Event.Kind.BLAST, "", "", "");
+        assertEquals(Mood.Feeling.SCARED, memory.feeling());
+        assertTrue(ask("как ты?").contains("испугался взрыва"));
+        live(1500, HOME, "home");
+        assertEquals(Mood.Feeling.CALM, memory.feeling());
+    }
+
+    @Test
+    void promptHoldsFactsAndStaysShort() {
+        live(30, RIVER, "fish");
+        memory.hear(YOU, "мой любимый цветок ромашка");
+        for (Lang lang : Lang.values()) {
+            String prompt = Persona.system(memory, YOU, lang);
+            assertTrue(prompt.contains("ромашка"), prompt);
+            assertTrue(prompt.length() < 2200, "too long for a small model: " + prompt.length());
+        }
+    }
+
+    @Test
+    void speaksOnlyWhatCanBeSaidAloud() {
+        assertEquals("Привет! Пойдём ловить рыбу?", Persona.speakable("*мурчит* Привет! 🐟 (машет хвостом) Пойдём ловить рыбу?"));
+        String shortened = Persona.speakable("Это довольно длинное предложение про рыбу и реку. ".repeat(12));
+        assertTrue(shortened.length() <= Persona.MAX_ANSWER && shortened.endsWith("."), shortened);
+    }
+}

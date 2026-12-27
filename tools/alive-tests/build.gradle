@@ -1,0 +1,33 @@
+// Tests of the Minecraft-free part of the living cat: memory, plans, mood, safety.
+// Minecraft is deliberately absent from this classpath, so a stray import of it breaks this build.
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['../../common/src/main/java']
+        java.include 'net/donila/friend/alive/core/**'
+    }
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1' // the version Minecraft 1.21.1 ships
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}
