@@ -38,3 +38,6 @@ _build-logs/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Rust
+**/target/

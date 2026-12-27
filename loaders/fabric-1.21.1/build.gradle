@@ -11,6 +11,7 @@ def miningAcceptance = providers.gradleProperty('miningAcceptance').isPresent()
 def craftingOrderAcceptance = providers.gradleProperty('craftingOrderAcceptance').isPresent()
 def skillScreenAcceptance = providers.gradleProperty('skillScreenAcceptance').isPresent()
 def addressedChatAcceptance = providers.gradleProperty('addressedChatAcceptance').isPresent()
+def aliveAcceptance = providers.gradleProperty('aliveAcceptance').isPresent()
 def emoteAcceptance = providers.gradleProperty('emotecraftAcceptance').isPresent()
 def emoteJars = fileTree('build/emotecraft-acceptance') { include '*.jar' }
 def tooltipAcceptance = providers.gradleProperty('tooltipAcceptance').isPresent()
@@ -122,6 +123,13 @@ if (addressedChatAcceptance) {
     sourceSets.main.java.srcDir '../../tools/ci/chat/fabric'
 }
 
+if (aliveAcceptance) {
+    sourceSets.main.java.srcDir '../../tools/ci/alive/fabric'
+    loom.runs.named('client') {
+        runDir 'run/alive'
+    }
+}
+
 if (tooltipAcceptance) {
     sourceSets.main.java.srcDir '../../tools/ci/tooltip/fabric'
     loom.runs.named('client') {
@@ -152,6 +160,7 @@ processResources {
     inputs.property 'miningAcceptance', miningAcceptance
     inputs.property 'skillScreenAcceptance', skillScreenAcceptance
     inputs.property 'addressedChatAcceptance', addressedChatAcceptance
+    inputs.property 'aliveAcceptance', aliveAcceptance
     inputs.property 'tooltipAcceptance', tooltipAcceptance
     inputs.property 'tooltipCase', tooltipCase
     filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
@@ -162,6 +171,14 @@ processResources {
             def metadataFile = new File(destinationDir, 'fabric.mod.json')
             def metadata = new groovy.json.JsonSlurper().parse(metadataFile)
             metadata.entrypoints.main.add('net.donila.friend.fabric.StoragePortAcceptance')
+            metadataFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
+        }
+    }
+    if (aliveAcceptance) {
+        doLast {
+            def metadataFile = new File(destinationDir, 'fabric.mod.json')
+            def metadata = new groovy.json.JsonSlurper().parse(metadataFile)
+            metadata.entrypoints.client.add('net.donila.friend.client.AliveAcceptance')
             metadataFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
         }
     }

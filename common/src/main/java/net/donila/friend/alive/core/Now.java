@@ -18,7 +18,7 @@ public record Now(Moment at, Place place, Gaze gaze, String weather, String deed
         public enum Kind { YOU, PLAYER, CREATURE, THING, NOTHING }
 
         public String say(Lang lang) {
-            String far = distance <= 1 ? "" : lang.pick(", до него шагов " + distance, ", about " + distance + " blocks away",
+            String far = distance <= 1 ? "" : lang.pick(", в " + distance + " шагах", ", about " + distance + " blocks away",
                 ", a unos " + distance + " bloques");
             return switch (kind) {
                 case YOU -> lang.pick("на тебя", "at you", "a ti");
