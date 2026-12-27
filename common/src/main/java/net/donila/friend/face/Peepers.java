@@ -27,6 +27,6 @@ public final class Peepers {
     public static void register() {
         Platform.get().registry().entityAttributes(PEEPER, Peeper::createAttributes);
         Platform.get().registry().creativeTab(TOOLS, entries -> entries.accept(GAZE));
-        FacePanel.start();
+        if (net.donila.friend.McFriend.DEV_PANELS) FacePanel.start();
     }
 }

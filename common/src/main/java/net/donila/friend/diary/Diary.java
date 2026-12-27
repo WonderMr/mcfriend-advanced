@@ -25,6 +25,7 @@ public final class Diary {
     public static final long DAY_LENGTH = 24000L;
     private static final Map<String, Diary.Category> CATEGORY = new ConcurrentHashMap<>();
     private Supplier<Diary.Situation> situation = () -> Diary.Situation.NOT_KNOW;
+    private java.util.function.BiConsumer<String, String> listener = (what, detail) -> {};
     private final Deque<Diary.Entry> entries = new ArrayDeque<>();
     private long nextId = 1L;
     private final Trifles trifles = new Trifles();
@@ -44,6 +45,11 @@ public final class Diary {
 
     public void situation(Supplier<Diary.Situation> fromWhere) {
         this.situation = fromWhere;
+    }
+
+    /** Told of every new entry: what happened and its detail. */
+    public void listener(java.util.function.BiConsumer<String, String> hears) {
+        this.listener = hears;
     }
 
     private Diary.Situation now2() {
@@ -83,6 +89,7 @@ public final class Diary {
                 )
             );
         this.forget(now);
+        this.listener.accept(what, detail == null ? "" : detail);
     }
 
     public void write(long now, String what, String detail, String thing, String chapter) {

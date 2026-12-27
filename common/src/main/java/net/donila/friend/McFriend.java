@@ -95,6 +95,9 @@ public class McFriend {
     public static final String MOD_ID = "mcfriend";
     public static final Logger LOGGER = LoggerFactory.getLogger("mcfriend");
 
+    /** Web pages for the mod's developers. Two of them listen on the whole home network, so they are off unless asked for. */
+    public static final boolean DEV_PANELS = Boolean.getBoolean("mcfriend.devPanels");
+
     public static void init() {
         init(() -> {});
     }
@@ -132,7 +135,7 @@ public class McFriend {
         SkillsCommand.register();
         BoryaCommand.register();
         HomeRepairCommand.register();
-        TalkPanel.start();
+        if (DEV_PANELS) TalkPanel.start();
         Lines.load();
         Platform.get().network().s2c(PathReport.TYPE, PathReport.CODEC);
         Platform.get().network().s2c(RouteReport.TYPE, RouteReport.CODEC);
@@ -254,9 +257,13 @@ public class McFriend {
         Pickaxe.underKey();
         Platform.get().network().s2c(MineWindow.TYPE, MineWindow.CODEC);
         SkillSync.register();
-        Transcript.init();
-        LOGGER.info("Протокол разговоров: {}", Transcript.file());
-        Panel.start(Settings.get().panelOpen);
+        if (DEV_PANELS) {
+            Transcript.init();
+            LOGGER.info("Протокол разговоров: {}", Transcript.file());
+            Panel.start(Settings.get().panelOpen);
+        }
+        net.donila.friend.alive.AliveCommand.register();
+        net.donila.friend.alive.Alive.register();
         // Dedicated servers have no client shutdown hook to release the development HTTP threads.
         Platform.get().events().serverStopped(server -> {
             if (server.isDedicatedServer()) {

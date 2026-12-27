@@ -8,6 +8,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.regex.Pattern;
 import net.donila.friend.McFriend;
+import net.donila.friend.alive.core.Answers;
+import net.donila.friend.alive.core.ChildSafety;
+import net.donila.friend.alive.core.Lang;
+import net.donila.friend.alive.core.Memory;
+import net.donila.friend.alive.core.Persona;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.entity.CompanionAi;
@@ -22,11 +27,6 @@ public final class BoryaChat {
         "^(?:@?(?:Боря|Borya)\\s*[,!:—-]\\s*|@(?:Боря|Borya)\\s+)(\\S.*)$",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS
     );
-    private static final int MAX_REPLY_CODE_POINTS = 360;
-    private static final String SYSTEM =
-        "Ты Боря (Borya), любопытный компаньон игрока в Minecraft. Ответь прямо на его обращение, " +
-        "разговорно и от своего лица. Ответь на языке обращения, без тегов, команд и разметки. " +
-        "Use at most two short sentences and reply in the language of the player's message.";
     private static final Set<BoryaEntity> PENDING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private BoryaChat() {
@@ -49,23 +49,65 @@ public final class BoryaChat {
         return custom.matches() ? custom.group(1) : null;
     }
 
+    /** What the player said into the microphone: it is always meant for the cat, so no name is needed. */
+    public static void onSpeech(ServerPlayer from, String said) {
+        BoryaEntity borya = listener(from);
+        if (borya != null && !said.isBlank()) {
+            String addressed = question(borya, said);
+            hear(from.serverLevel().getServer(), from, borya, addressed == null ? said : addressed);
+        }
+    }
+
     private static void request(MinecraftServer server, ServerPlayer from, String message) {
-        Settings settings = Settings.get();
-        double range = Math.min(24.0, settings.hearingRange);
-        if (!CompanionAi.enabled(server) || !(range > 0) || server.getPlayerList().getPlayer(from.getUUID()) != from) return;
+        if (server.getPlayerList().getPlayer(from.getUUID()) != from) return;
+        BoryaEntity borya = listener(from);
+        String question = borya == null ? null : question(borya, message);
+        if (question != null) hear(server, from, borya, question);
+    }
 
-        double maxDistance = range * range;
-        BoryaEntity borya = from.serverLevel().getEntities(ModEntities.BORYA, candidate ->
-                canAnswer(from, candidate, maxDistance))
+    private static BoryaEntity listener(ServerPlayer from) {
+        double range = range();
+        return from.serverLevel().getEntities(ModEntities.BORYA, candidate -> canAnswer(from, candidate, range * range))
             .stream().min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
-        if (borya == null || borya.bubble().my(BoryaChat.class)) return;
-        String question = question(borya, message);
-        if (question == null || !PENDING.add(borya)) return;
+    }
 
-        Llm.Settings provider = settings.forRequest();
+    private static double range() {
+        return Math.max(0.0, Math.min(24.0, Settings.get().hearingRange));
+    }
+
+    /** Safety first, then what the cat knows himself, and only then the model. */
+    private static void hear(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String said) {
+        Memory memory = borya.alive().memory();
+        if (memory == null || memory.now() == null) return;
+        String who = from.getStringUUID();
+        Lang lang = Lang.detect(said, Lang.of(PlayerLanguage.code(from)));
+
+        ChildSafety.Heard heard = ChildSafety.hear(said);
+        String fixed = ChildSafety.reply(heard.concern(), lang);
+        if (fixed != null) {
+            say(borya, from, fixed);
+            return;
+        }
+        Answers.Intent intent = Answers.Intent.of(heard.clean());
+        if (intent != null) {
+            memory.initiative().answered();
+            say(borya, from, Answers.answer(intent, memory, who, lang));
+            return;
+        }
+        Memory.Heard kept = memory.hear(who, heard.clean());
+        if (!CompanionAi.enabled(server)) {
+            say(borya, from, Persona.withoutModel(kept, lang));
+            return;
+        }
+        askModel(server, from, borya, heard.clean(), lang);
+    }
+
+    private static void askModel(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String question, Lang lang) {
+        if (!PENDING.add(borya)) return;
+        Llm.Settings provider = Settings.get().forRequest();
         CompletableFuture<String> response;
         try {
-            response = Llm.ask(provider, SYSTEM, question);
+            response = Llm.ask(provider, Persona.system(borya.alive().memory(), from.getStringUUID(), lang), question);
         } catch (RejectedExecutionException full) {
             PENDING.remove(borya);
             return;
@@ -74,23 +116,26 @@ public final class BoryaChat {
         response.whenComplete((answer, failure) ->
             server.execute(() -> {
                 PENDING.remove(borya);
-                if (failure != null) {
-                    McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
-                    return;
-                }
-                Settings current = Settings.get();
-                if (answer == null || answer.isBlank() || !CompanionAi.enabled(server) || !provider.equals(current.forRequest())
-                        || server.getPlayerList().getPlayer(from.getUUID()) != from || !(current.hearingRange > 0)
-                        || !canAnswer(from, borya, Math.min(maxDistance, current.hearingRange * current.hearingRange))) return;
-
-                String text = answer.strip().replaceAll("\\s+", " ");
-                int codePoints = text.codePointCount(0, text.length());
-                if (codePoints > MAX_REPLY_CODE_POINTS) {
-                    text = text.substring(0, text.offsetByCodePoints(0, MAX_REPLY_CODE_POINTS)) + "…";
-                }
-                borya.bubble().say2(text, "спокойно", BoryaChat.class);
-                Platform.get().sendToPlayer(from, new ChatReply(borya.getName().getString(), text));
+                double range = range();
+                if (!CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
+                        || server.getPlayerList().getPlayer(from.getUUID()) != from || !canAnswer(from, borya, range * range)) return;
+                if (failure != null) McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
+                say(borya, from, checked(answer, lang));
             }));
+    }
+
+    private static String checked(String answer, Lang lang) {
+        String text = answer == null ? "" : Persona.speakable(answer);
+        if (text.isBlank()) return Persona.fallback(lang);
+        ChildSafety.Verdict verdict = ChildSafety.check(text);
+        if (verdict.ok()) return text;
+        McFriend.LOGGER.info("Боря: ответ модели не прошёл детский фильтр ({})", verdict.why());
+        return Persona.fallback(lang);
+    }
+
+    private static void say(BoryaEntity borya, ServerPlayer to, String text) {
+        borya.bubble().say2(text, borya.alive().memory().feeling().modWord, BoryaChat.class);
+        Platform.get().sendToPlayer(to, new ChatReply(borya.getName().getString(), text));
     }
 
     private static boolean canAnswer(ServerPlayer from, BoryaEntity borya, double maxDistance) {

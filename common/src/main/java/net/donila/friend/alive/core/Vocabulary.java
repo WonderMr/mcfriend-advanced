@@ -197,6 +197,25 @@ public final class Vocabulary {
             w("приносил тебе вещи", "brought you things", "te traje cosas"),
             w("принести тебе подарок", "to bring you a present", "traerte un regalo"),
             "Поделиться припасами", "Подарки с прогулок", "отдаёт твою руду", "отдаёт свою руду", "отдаёт обратно");
+        deed("water", w("сижу у воды и смотрю на рыбу", "sitting by the water, watching for fish", "estoy junto al agua mirando si hay peces"),
+            w("сидел у воды", "sat by the water", "estuve sentado junto al agua"),
+            w("посидеть у воды", "to sit by the water", "sentarme junto al agua"));
+        deed("flowers", w("нюхаю цветы", "sniffing flowers", "huelo las flores"),
+            w("нюхал цветы", "sniffed flowers", "olí flores"),
+            w("понюхать цветы", "to sniff some flowers", "oler flores"));
+        deed("sun", w("греюсь на солнышке", "basking in the sun", "tomo el sol"),
+            w("грелся на солнышке", "basked in the sun", "tomé el sol"),
+            w("погреться на солнышке", "to bask in the sun", "tomar el sol"));
+        deed("fire", w("греюсь у огня", "warming up by the fire", "me caliento junto al fuego"),
+            w("грелся у огня", "warmed up by the fire", "me calenté junto al fuego"),
+            w("погреться у огня", "to warm up by the fire", "calentarme junto al fuego"));
+        deed("critters", w("наблюдаю за зверями", "watching the animals", "observo a los animales"),
+            w("наблюдал за зверями", "watched the animals", "observé a los animales"),
+            w("понаблюдать за зверями", "to watch the animals", "observar a los animales"));
+        deed("stars", w("смотрю на звёзды", "looking at the stars", "miro las estrellas"),
+            w("смотрел на звёзды", "looked at the stars", "miré las estrellas"),
+            w("посмотреть на звёзды", "to look at the stars", "mirar las estrellas"));
+        deed("errand", w("иду по своим кошачьим делам", "off on some cat business", "voy a mis asuntos de gato"), null, null);
         deed("faint", w("мне плохо", "not feeling well", "me siento mal"),
             w("падал без сил", "collapsed without strength", "me caí sin fuerzas"), null, "обморок", "без сознания");
 

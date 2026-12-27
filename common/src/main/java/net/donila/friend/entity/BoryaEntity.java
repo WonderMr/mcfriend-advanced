@@ -385,6 +385,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
     private final Shelter sheltered2 = new Shelter();
     private final RainTalk aboutRain = new RainTalk();
     private final Diary diary = new Diary();
+    private final net.donila.friend.alive.Alive alive = new net.donila.friend.alive.Alive(this);
     private static final int GATHER_EVERY = 10;
     private int sinceGathered;
     private final Map<String, BoryaEntity.Wants> wants;
@@ -875,6 +876,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
             this.eyes.tick();
             this.bubble.tick();
             if (!this.level().isClientSide) FriendModules.tick(this);
+            if (!this.level().isClientSide) this.alive.tick();
             if (!this.level().isClientSide) net.donila.friend.skills.FriendshipMind.tick(this);
             if (!this.level().isClientSide && this.tickCount % 10 == 0 && this.withoutDoes() && !this.isSleeping()
                 && !this.inFaint() && !this.dangerous() && this.getTarget() == null) {
@@ -1192,6 +1194,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
         }
 
         if (painful && !this.level().isClientSide) {
+            this.alive.hurt(source);
             this.eyes.hit(source);
             this.painIn = this.level().getGameTime();
             this.crouch = false;
@@ -2508,6 +2511,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
             }
 
             this.perished = false;
+            this.alive.event(net.donila.friend.alive.core.Event.Kind.SAVED, "", who2);
             this.setHealth(4.0F);
             this.meters.set("сытость", 2.0);
             this.sufferedIn = world3.getGameTime();
@@ -2690,6 +2694,11 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
         if (this.level() instanceof ServerLevel world3) {
             callback.accept(this.ears, world3);
         }
+    }
+
+    /** His memory, plans and mood. */
+    public net.donila.friend.alive.Alive alive() {
+        return this.alive;
     }
 
     public Diary diary() {
@@ -3143,6 +3152,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
                     what.getCount(),
                     now == null ? "" : now.name()
                 );
+            this.alive.event(net.donila.friend.alive.core.Event.Kind.GIFT, what.getHoverName().getString(), from);
             Talk.gift(this, from, what);
             EmotecraftModule.play(this, BoryaGesture.CHEER);
         }
@@ -4155,6 +4165,7 @@ public class BoryaEntity extends WalkerEntity implements Faced, Speaks, net.doni
     @Override
     public void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
+        this.alive.save();
         if (!scarf().isEmpty()) nbt.putString("CompanionScarf", scarf());
         ownerId().ifPresent(owner -> nbt.putUUID("CompanionOwner", owner));
         nbt.putBoolean("CompanionNamed", this.named);

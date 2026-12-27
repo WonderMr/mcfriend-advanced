@@ -147,7 +147,9 @@ public final class Bubble {
             }
 
             if (!(this.who instanceof BoryaEntity borya && borya.angrySilent(whose))) {
-                if (this.who instanceof BoryaEntity quiet && quiet.silentWithoutYouDat()) {
+                if (whose != BoryaChat.class && this.who instanceof BoryaEntity asked && asked.alive().hushed()) {
+                    this.inLogBook("не сказана: попросили помолчать", phrase, whose, place3);
+                } else if (this.who instanceof BoryaEntity quiet && quiet.silentWithoutYouDat()) {
                     this.inLogBook("не сказана: дома, тебя рядом нет", phrase, whose, place3);
                 } else if (this.say()) {
                     this.wait.add(new Bubble.Awaits(phrase, whose, faceSkin, fromWhere, place3));

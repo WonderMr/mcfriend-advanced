@@ -78,6 +78,13 @@ public final class Persona {
         return lang.pick("Мр. Не знаю, что на это сказать.", "Mrr. I do not know what to say to that.", "Mrr. No sé qué decir a eso.");
     }
 
+    /** With no model connected the cat still listens, remembers, and answers honestly in a few words. */
+    public static String withoutModel(Memory.Heard kept, Lang lang) {
+        if (kept.promise() != null) return lang.pick("Давай. Я запомнил.", "Let us do it. I will remember.", "Vale. Lo recordaré.");
+        if (kept.fact() != null) return lang.pick("Мур. Запомнил.", "Purr. I will remember that.", "Prr. Lo recordaré.");
+        return fallback(lang);
+    }
+
     /** The first words of the cat on a topic he chose himself. */
     public static String opening(Initiative.Topic topic, Memory memory, String who, Lang lang) {
         return switch (topic) {

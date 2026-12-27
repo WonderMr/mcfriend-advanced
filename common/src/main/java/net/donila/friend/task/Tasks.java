@@ -88,6 +88,7 @@ public final class Tasks {
                 new AsksByNight(),
                 new LootGuard(),
                 new ShareSupplies(),
+                new OwnWish(),
                 new Follow(),
                 new Boom(),
                 new Ashore(),

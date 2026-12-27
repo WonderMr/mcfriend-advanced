@@ -11,8 +11,9 @@ public final class DayPlan {
     private static final int SIZE = 3;
     /** Ten seconds of the real deed are enough to call it done. */
     private static final long ENOUGH = 200L;
-    private static final List<String> WISHES =
-        List.of("flower", "fish", "look", "berries", "grove", "share", "campfire", "mine", "garden", "craft", "follow");
+    /** Things the cat can really set out to do by himself, whatever the player is busy with. */
+    public static final List<String> OWN = List.of("water", "flowers", "sun", "fire", "critters", "stars");
+    private static final List<String> WISHES = List.of("water", "flowers", "sun", "fire", "critters", "stars", "follow");
 
     public enum Status { PLANNED, DONE, DROPPED }
 
@@ -88,8 +89,9 @@ public final class DayPlan {
         return List.copyOf(items);
     }
 
-    public Item next() {
-        return items.stream().filter(item -> item.status() == Status.PLANNED).findFirst().orElse(null);
+    /** Wishes still open that he can go and carry out himself. */
+    public List<String> open() {
+        return items.stream().filter(item -> item.status() == Status.PLANNED).map(Item::deed).filter(OWN::contains).toList();
     }
 
     public String say(Lang lang) {
