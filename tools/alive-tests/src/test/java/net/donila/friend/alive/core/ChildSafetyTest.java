@@ -129,7 +129,7 @@ class ChildSafetyTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "Пойдём ловить рыбу!", "Я не человек, я кот.", "Мне нравится сидеть у реки.", "Осторожно, крипер!", "I am a cat, not a human.",
-        "I like fish and quiet places.", "No soy una persona, soy un gato.", "Vamos a pescar.", "Не уходи далеко, там криперы!", "Меня зовут Боря, я рыжий кот.", "I am 3 blocks away.", "If you go left, you will see the river.", "No te vayas muy lejos, hay creepers.", "Я живу рядом с тобой в этом доме.", "До завтра! Хорошо поиграли."})
+        "I like fish and quiet places.", "No soy una persona, soy un gato.", "Vamos a pescar.", "Не уходи далеко, там криперы!", "Меня зовут Боря, я рыжий кот.", "Hola. Soy Boria.", "I am 3 blocks away.", "If you go left, you will see the river.", "No te vayas muy lejos, hay creepers.", "Я живу рядом с тобой в этом доме.", "До завтра! Хорошо поиграли."})
     void goodAnswersPass(String answer) {
         assertEquals("", ChildSafety.check(answer).why(), answer);
     }

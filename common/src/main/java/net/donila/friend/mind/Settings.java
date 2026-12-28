@@ -27,6 +27,8 @@ public class Settings {
     public boolean personalCompanions = false;
     public boolean companionMeetings = true;
     public String provider = "";
+    /** The character of every cat that got none of his own in the game: curious, playful, quiet or grumpy. */
+    public String character = "curious";
     public String apiKey = "";
     /** Keys kept per provider so a switch does not send one service's secret to another. */
     public Map<String, String> providerKeys = new LinkedHashMap<String, String>();

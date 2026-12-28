@@ -17,12 +17,14 @@ import net.donila.friend.alive.core.Moment;
 import net.donila.friend.alive.core.Now;
 import net.donila.friend.alive.core.Persona;
 import net.donila.friend.alive.core.Place;
+import net.donila.friend.alive.core.Temper;
 import net.donila.friend.alive.core.Vocabulary;
 import net.donila.friend.diary.Where;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.home.HomeMemory;
 import net.donila.friend.meter.Meters;
+import net.donila.friend.mind.Settings;
 import net.donila.friend.platform.Platform;
 import net.donila.friend.talk.PlayerLanguage;
 import net.donila.friend.task.OwnWish;
@@ -87,6 +89,7 @@ public final class Alive {
                 McFriend.LOGGER.warn("Borya: the memory file cannot be read, starting with an empty one", unreadable);
                 memory = new Memory(seed);
             }
+            memory.usually(Temper.of(Settings.get().character));
         }
         return memory;
     }
@@ -102,9 +105,9 @@ public final class Alive {
 
     /** Forgets everything, including the cat's own life, and removes the file. */
     public void eraseAll() throws IOException {
-        memory();
+        Memory old = memory();
         file.erase();
-        memory = new Memory(cat.getUUID().getLeastSignificantBits());
+        memory = old.emptied();
         memory.step(now());
     }
 

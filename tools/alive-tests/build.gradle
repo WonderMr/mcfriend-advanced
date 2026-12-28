@@ -32,7 +32,7 @@ test {
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
 
-// The exam for a model behind a running helper: gradlew -p . exam -Phome=HELPER_HOME -Pout=ANSWERS.txt
+// The exam for a model behind a running helper: gradlew -p . exam -Phome=HELPER_HOME -Pcharacter=quiet -Pout=ANSWERS.txt
 sourceSets {
     exam {
         compileClasspath += sourceSets.main.output + configurations.runtimeClasspath
@@ -44,5 +44,6 @@ tasks.register('exam', JavaExec) {
     classpath = sourceSets.exam.runtimeClasspath
     mainClass = 'net.donila.friend.alive.core.ModelExam'
     systemProperty 'borya.home', providers.gradleProperty('home').getOrElse('')
+    systemProperty 'borya.character', providers.gradleProperty('character').getOrElse('curious')
     args providers.gradleProperty('out').getOrElse('build/exam.txt')
 }

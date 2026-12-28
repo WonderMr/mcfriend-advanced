@@ -1,11 +1,14 @@
 package net.donila.friend.alive;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import net.donila.friend.McFriend;
 import net.donila.friend.alive.core.Answers;
 import net.donila.friend.alive.core.Lang;
 import net.donila.friend.alive.core.MemoryFile;
+import net.donila.friend.alive.core.Temper;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.platform.Platform;
@@ -15,7 +18,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-/** {@code /borya-memory} shows what the cat remembers; {@code forget} erases the player, {@code erase} erases everything. */
+/**
+ * {@code /borya-memory} shows what the cat remembers; {@code forget} erases the player, {@code erase} erases everything.
+ * {@code /borya-character} tells what he is like and changes it.
+ */
 public final class AliveCommand {
     private static final double WITHIN = 64.0;
 
@@ -23,11 +29,40 @@ public final class AliveCommand {
     }
 
     public static void register() {
-        Platform.get().events().registerCommands((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("borya-memory")
-            .requires(CommandSourceStack::isPlayer)
-            .executes(c -> show(c.getSource()))
-            .then(Commands.literal("forget").executes(c -> forget(c.getSource())))
-            .then(Commands.literal("erase").executes(c -> erase(c.getSource())))));
+        Platform.get().events().registerCommands((dispatcher, registry, environment) -> {
+            dispatcher.register(Commands.literal("borya-memory")
+                .requires(CommandSourceStack::isPlayer)
+                .executes(c -> show(c.getSource()))
+                .then(Commands.literal("forget").executes(c -> forget(c.getSource())))
+                .then(Commands.literal("erase").executes(c -> erase(c.getSource()))));
+            var character = Commands.literal("borya-character")
+                .requires(CommandSourceStack::isPlayer)
+                .executes(c -> tellCharacter(c.getSource()));
+            for (Temper temper : Temper.values()) {
+                character.then(Commands.literal(temper.id()).executes(c -> become(c.getSource(), temper)));
+            }
+            dispatcher.register(character);
+        });
+    }
+
+    private static int tellCharacter(CommandSourceStack source) {
+        BoryaEntity cat = cat(source);
+        if (cat == null) return 0;
+        Lang lang = lang(source);
+        String all = Arrays.stream(Temper.values()).map(temper -> temper.say(lang) + " (" + temper.id() + ")").collect(Collectors.joining(", "));
+        source.sendSystemMessage(Component.literal(lang.pick("Боря сейчас: ", "Borya is now: ", "Boria es ahora: ") + cat.alive().memory().temper().say(lang)
+            + lang.pick(". Можно выбрать: ", ". To choose from: ", ". Para elegir: ") + all + "."));
+        return 1;
+    }
+
+    private static int become(CommandSourceStack source, Temper temper) {
+        BoryaEntity cat = cat(source);
+        if (cat == null) return 0;
+        cat.alive().memory().become(temper);
+        cat.alive().save();
+        Lang lang = lang(source);
+        source.sendSystemMessage(Component.literal(lang.pick("Теперь Боря такой: ", "Borya is now: ", "Ahora Boria es: ") + temper.say(lang) + "."));
+        return 1;
     }
 
     private static BoryaEntity cat(CommandSourceStack source) {

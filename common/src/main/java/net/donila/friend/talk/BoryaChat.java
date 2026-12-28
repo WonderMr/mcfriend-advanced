@@ -15,6 +15,7 @@ import net.donila.friend.alive.core.Lang;
 import net.donila.friend.alive.core.Memory;
 import net.donila.friend.alive.core.Persona;
 import net.donila.friend.alive.core.SecondLook;
+import net.donila.friend.alive.core.Temper;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.entity.CompanionAi;
@@ -98,7 +99,7 @@ public final class BoryaChat {
             return;
         }
         if (!CompanionAi.enabled(server) || Settings.get().throughHelper() && !HelperLink.here().health().brain()) {
-            say(borya, from, Persona.withoutModel(memory.hear(who, heard.clean()), lang));
+            say(borya, from, Persona.withoutModel(memory.hear(who, heard.clean()), memory.temper(), lang));
             return;
         }
         askModel(server, from, borya, heard.clean(), lang);
@@ -131,7 +132,7 @@ public final class BoryaChat {
                 if (real || !CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
                         || server.getPlayerList().getPlayer(from.getUUID()) != from || !canAnswer(from, borya, range * range)) return;
                 if (failure != null) McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
-                say(borya, from, checked(failure == null ? response.join() : null, lang));
+                say(borya, from, checked(failure == null ? response.join() : null, memory.temper(), lang));
             }));
     }
 
@@ -143,13 +144,13 @@ public final class BoryaChat {
         }
     }
 
-    private static String checked(String answer, Lang lang) {
+    private static String checked(String answer, Temper temper, Lang lang) {
         String text = answer == null ? "" : Persona.speakable(answer);
-        if (text.isBlank()) return Persona.fallback(lang);
+        if (text.isBlank()) return Persona.fallback(temper, lang);
         ChildSafety.Verdict verdict = ChildSafety.check(text);
         if (verdict.ok()) return text;
         McFriend.LOGGER.info("Боря: ответ модели не прошёл детский фильтр ({})", verdict.why());
-        return Persona.fallback(lang);
+        return Persona.fallback(temper, lang);
     }
 
     private static void say(BoryaEntity borya, ServerPlayer to, String text) {

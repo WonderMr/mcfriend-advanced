@@ -36,7 +36,7 @@ public final class DayPlan {
     private DayPlan() {
     }
 
-    public static DayPlan make(Now now, DayPlan yesterday, List<Habits.Habit> habits, long seed) {
+    public static DayPlan make(Now now, DayPlan yesterday, List<Habits.Habit> habits, List<String> loves, long seed) {
         Set<String> chosen = new LinkedHashSet<>();
         List<Item> items = new ArrayList<>();
         if (now.satiety() < 0.4) add(items, chosen, "eat", Why.HUNGRY);
@@ -47,9 +47,13 @@ public final class DayPlan {
         }
         habits.stream().filter(habit -> !habit.deed().equals("sleep")).limit(1)
             .forEach(habit -> add(items, chosen, habit.deed(), Why.HABIT));
+        // What he loves is drawn three times as often as the rest.
+        List<String> wishes = new ArrayList<>(WISHES);
+        wishes.addAll(loves);
+        wishes.addAll(loves);
         Random random = new Random(seed * 31 + now.at().day());
         for (int tries = 0; items.size() < SIZE && tries < 50; tries++) {
-            String wish = WISHES.get(random.nextInt(WISHES.size()));
+            String wish = wishes.get(random.nextInt(wishes.size()));
             if (!chosen.contains(TWINS.getOrDefault(wish, ""))) add(items, chosen, wish, Why.WISH);
         }
         DayPlan plan = new DayPlan();

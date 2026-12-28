@@ -79,6 +79,7 @@ public final class ModelExam {
 
     private static Scene scene(Lang lang, String name, Place place, Now.Gaze gaze, String weather, long dayTime, String deed, String... weatherWords) {
         Memory memory = new Memory(7);
+        memory.usually(Temper.of(System.getProperty("borya.character")));
         long tick = 100;
         for (int i = 0; i < 60; i++) memory.step(new Now(Moment.at(tick += 20, tick, 20815), new Place("minecraft:overworld", 0, 64, 0, List.of("field"), 0), Now.Gaze.NOTHING, "", "home", 0.8, 0.8, false));
         memory.hear(YOU, lang.pick("Я люблю подсолнухи", "I love sunflowers", "Me gustan los girasoles"));

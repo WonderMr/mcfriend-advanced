@@ -19,32 +19,32 @@ class InitiativeTest {
     @Test
     void staysSilentInDangerWhenBusyAsleepOrAskedTo() {
         initiative.sessionStarted(at(0, null, false).at(), true);
-        assertNull(initiative.choose(at(20, null, true), false, true, true, random));
-        assertNull(initiative.choose(at(20, null, false), true, true, true, random));
-        assertNull(initiative.choose(at(20, "sleep", false), false, true, true, random));
+        assertNull(initiative.choose(at(20, null, true), false, true, true, Temper.CURIOUS.gap, random));
+        assertNull(initiative.choose(at(20, null, false), true, true, true, Temper.CURIOUS.gap, random));
+        assertNull(initiative.choose(at(20, "sleep", false), false, true, true, Temper.CURIOUS.gap, random));
         initiative.hush(at(20, null, false).at());
-        assertNull(initiative.choose(at(40, null, false), false, true, true, random));
+        assertNull(initiative.choose(at(40, null, false), false, true, true, Temper.CURIOUS.gap, random));
         initiative.mayTalk();
-        assertEquals(Initiative.Topic.GREETING, initiative.choose(at(60, null, false), false, true, true, random));
+        assertEquals(Initiative.Topic.GREETING, initiative.choose(at(60, null, false), false, true, true, Temper.CURIOUS.gap, random));
     }
 
     @Test
     void beingIgnoredMakesHimSpeakLess() {
         long minute = Moment.MINUTE;
         initiative.spoke(Initiative.Topic.PROMISE, at(0, null, false).at());
-        assertNull(initiative.choose(at(9 * minute, null, false), false, true, false, random));
-        assertEquals(Initiative.Topic.PROMISE, initiative.choose(at(10 * minute, null, false), false, true, false, random));
+        assertNull(initiative.choose(at(9 * minute, null, false), false, true, false, Temper.CURIOUS.gap, random));
+        assertEquals(Initiative.Topic.PROMISE, initiative.choose(at(10 * minute, null, false), false, true, false, Temper.CURIOUS.gap, random));
         initiative.answered();
-        assertEquals(Initiative.Topic.PROMISE, initiative.choose(at(5 * minute, null, false), false, true, false, random));
+        assertEquals(Initiative.Topic.PROMISE, initiative.choose(at(5 * minute, null, false), false, true, false, Temper.CURIOUS.gap, random));
     }
 
     @Test
     void offersABreakOnceAndNeverAsksToStay() {
         initiative.sessionStarted(at(0, null, false).at(), false);
         Now late = at(76 * Moment.MINUTE, null, false);
-        assertEquals(Initiative.Topic.BREAK, initiative.choose(late, false, false, false, random));
+        assertEquals(Initiative.Topic.BREAK, initiative.choose(late, false, false, false, Temper.CURIOUS.gap, random));
         initiative.spoke(Initiative.Topic.BREAK, late.at());
-        assertNull(initiative.choose(at(77 * Moment.MINUTE, null, false), false, false, false, random));
+        assertNull(initiative.choose(at(77 * Moment.MINUTE, null, false), false, false, false, Temper.CURIOUS.gap, random));
         for (Lang lang : Lang.values()) {
             assertEquals("", ChildSafety.check(Persona.opening(Initiative.Topic.BREAK, null, "", lang)).why());
         }

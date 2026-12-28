@@ -186,7 +186,7 @@ public final class ChildSafety {
         "\\b(?:тупой|тупая|идиот\\S*|урод\\S*|заткнись|ненавижу тебя|убью тебя)\\b|\\bты" + gap(2) + "(?:дурак|дура|глупый|глупая|плохой|плохая)\\b"
             + "|\\b(?:stupid|idiot|moron|dumb|shut up|i hate you|kill you|fuck\\S*|shit)\\b"
             + "|\\b(?:estúpid[oa]|idiota|cállate|te odio|te mato|mierda|eres (?:muy )?(?:tont[oa]|mal[oa]|fe[oa]))\\b");
-    private static final Pattern OWN_NAME = p("(?:меня зовут|мо[её] имя|my name is|me llamo|mi nombre es)\\s+(?:Бор\\p{L}*|Bor\\p{L}*)");
+    private static final Pattern OWN_NAME = p("(?:меня зовут|мо[её] имя|my name is|me llamo|mi nombre es|soy)\\s+(?:Бор\\p{L}*|Bor\\p{L}*)");
     private static final Pattern NOT_SPEECH = p("(?:https?://|www\\.)|^\\s*/\\w+|```|<[a-z/][^>]*>|\\b(?:system|assistant|user)\\s*:");
 
     private ChildSafety() {

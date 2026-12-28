@@ -23,6 +23,9 @@ public final class Memory {
     private final Map<String, Bond> bonds = new HashMap<>();
     private DayPlan plan;
     private DayPlan yesterday;
+    /** Chosen for this very cat in the game; null while he has the usual one. */
+    private Temper temper;
+    private transient Temper usualTemper = Temper.CURIOUS;
     private transient Initiative initiative = new Initiative();
     private transient Now now;
     private transient boolean dirty;
@@ -32,6 +35,14 @@ public final class Memory {
 
     public Memory(long seed) {
         this.seed = seed;
+    }
+
+    /** The same cat with nothing in his memory. The character stays: it is who he is, not what he remembers. */
+    public Memory emptied() {
+        Memory empty = new Memory(seed);
+        empty.temper = temper;
+        empty.usualTemper = usualTemper;
+        return empty;
     }
 
     /** Called once a second with the truth from the game. */
@@ -48,13 +59,13 @@ public final class Memory {
         if (plan == null || plan.day() != truth.at().day()) newDay(truth);
         String done = plan.step(truth, STEP);
         if (done != null) write(Event.Kind.PLAN_DONE, done, "", "");
-        mood.calm(truth.at().tick());
+        mood.calm(truth.at().tick(), temper());
     }
 
     private void newDay(Now truth) {
         if (plan != null) plan.close();
         yesterday = plan;
-        plan = DayPlan.make(truth, yesterday, habits.formed(truth.at()), seed);
+        plan = DayPlan.make(truth, yesterday, habits.formed(truth.at()), temper().loves, seed);
         promises.letGo(truth.at());
         journal.fade(truth.at());
     }
@@ -63,7 +74,7 @@ public final class Memory {
     public Event write(Event.Kind kind, String thing, String who, String whoName) {
         if (now == null) return null;
         Event event = journal.write(now.at(), kind, thing, who, whoName, now.place());
-        mood.feel(event);
+        mood.feel(event, temper());
         if (!who.isEmpty()) bond(who).feel(event);
         dirty = true;
         return event;
@@ -98,7 +109,7 @@ public final class Memory {
     }
 
     public Initiative.Topic wantsToSay(String who, boolean busy, Random random) {
-        return now == null ? null : initiative.choose(now, busy, promises.toMention(who, now.at()) != null, plan != null, random);
+        return now == null ? null : initiative.choose(now, busy, promises.toMention(who, now.at()) != null, plan != null, temper().gap, random);
     }
 
     public void spoke(Initiative.Topic topic) {
@@ -123,7 +134,22 @@ public final class Memory {
     }
 
     public Mood.Feeling feeling() {
-        return now == null ? Mood.Feeling.CALM : mood.now(now.satiety(), now.energy());
+        return now == null ? Mood.Feeling.CALM : mood.now(now.satiety(), now.energy(), temper());
+    }
+
+    public Temper temper() {
+        return temper == null ? usualTemper : temper;
+    }
+
+    /** Gives this cat a character of his own. */
+    public void become(Temper chosen) {
+        temper = chosen;
+        dirty = true;
+    }
+
+    /** The character from the settings, for a cat that got none of his own. */
+    public void usually(Temper fromSettings) {
+        usualTemper = fromSettings;
     }
 
     public Journal journal() {
