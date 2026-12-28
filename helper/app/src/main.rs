@@ -257,6 +257,18 @@ mod rehearsal {
     }
 }
 
+/// macOS puts a program without a visible window to sleep after a few minutes, and then the cat answers many times slower.
+#[cfg(target_os = "macos")]
+fn stay_awake() {
+    use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
+    let activity = NSProcessInfo::processInfo().beginActivityWithOptions_reason(
+        NSActivityOptions::UserInitiatedAllowingIdleSystemSleep,
+        &NSString::from_str("Borya hears and answers the player"),
+    );
+    // The token keeps the program awake for as long as it lives, that is until the program leaves.
+    std::mem::forget(activity);
+}
+
 fn remove_and_leave(home: &Home) -> ! {
     let outcome = setup::remove(home, false);
     if let Err(e) = &outcome {
@@ -274,6 +286,8 @@ fn main() {
     if asked("--remove") {
         remove_and_leave(&home);
     }
+    #[cfg(target_os = "macos")]
+    stay_awake();
     let background = asked("--background");
     let engine = Engine::new(home);
     let app = App { engine: engine.clone(), stop: AtomicBool::new(false), busy: tokio::sync::Mutex::new(()) };

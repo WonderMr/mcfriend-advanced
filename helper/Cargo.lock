@@ -481,6 +481,7 @@ name = "borya-app"
 version = "0.1.0"
 dependencies = [
  "borya-engine",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",
