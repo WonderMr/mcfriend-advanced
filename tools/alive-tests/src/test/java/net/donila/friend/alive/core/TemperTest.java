@@ -19,7 +19,7 @@ class TemperTest {
     private static final String YOU = "player-1";
     private static final Place FIELD = new Place("minecraft:overworld", 0, 64, 0, List.of("field"), 0);
     private static final List<BiFunction<Temper, Lang, String>> WORDS = List.of(Temper::say, Temper::role, Temper::firstMeeting, Temper::hello,
-        Temper::newPlace, Temper::doesNotKnow, Temper::remembered, Temper::agreed);
+        Temper::newPlace, Temper::doesNotKnow, Temper::remembered, Temper::agreed, Temper::goodbye);
 
     private static Now at(long tick, double satiety) {
         return new Now(Moment.at(tick, tick, 1), FIELD, Now.Gaze.NOTHING, "", null, satiety, 0.9, false);

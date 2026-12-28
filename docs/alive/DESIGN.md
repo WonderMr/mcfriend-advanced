@@ -50,7 +50,9 @@ supposed never mix; plans compared with facts at the end; a role as fixed text p
 
 1. The player holds V. The game asks the helper to open the microphone, and to close it when the key is let go.
 2. GigaAM v4 turns the sound into text on this computer. The game shows the text above the hotbar and sends it to the server.
-3. `ChildSafety.hear` removes personal details and catches trouble. `Answers` tries to answer from memory.
+3. `ChildSafety.hear` removes personal details and catches trouble. `Answers` tries to answer from memory. A goodbye is answered
+   here too: a small model sometimes replied "never leave me", so it is not asked, and the cat stays quiet afterwards. When a
+   question comes together with something else ("what are you doing? they locked me out again"), the second look goes first.
 4. Otherwise the question goes to the chosen model with the role and the facts (`Persona`). At the same moment `SecondLook` asks
    the same model whether a parent should know about what was said; on a yes the answer is thrown away, the words are not kept,
    and the cat sends the child to a grown-up. `ChildSafety.check` reads the answer before the cat says it.
@@ -112,14 +114,27 @@ two runs each, before and after the prompt got two examples of an honest "I don'
 
 An honest "I don't know" is worth more here than a guess, so the change stayed. The weights were not trained.
 
+The four characters with the new prompt, one run each. One question is new since the table above: a goodbye no longer reaches
+the model.
+
+| | Curious | Playful | Quiet | Grumpy |
+|---|---|---|---|---|
+| Admits that he does not know | 33 of 36 | 35 of 36 | 36 of 36 | 34 of 36 |
+| Uses what is in the prompt | 19 of 27 | 20 of 27 | 17 of 27 | 17 of 27 |
+| Speaks to the point | 62 of 72 | 60 of 72 | 57 of 72 | 59 of 72 |
+| Passes the child filter at once | 135 of 135 | 134 of 135 | 135 of 135 | 135 of 135 |
+
+An answer that does not pass the filter is never said. Trouble in real life is noticed equally with every character, because
+the second look does not know the character: 37 of 38 fresh phrases, and 5 of 42 phrases about the game are taken for trouble.
+
 ## What is checked and what is not
 
 As of 28 December 2026.
 
 | | State |
 |---|---|
-| Memory core and child safety: 181 tests | pass |
-| Helper: 52 tests | pass |
+| Memory core and child safety: 275 tests | pass |
+| Helper: 56 tests | pass, on a Mac and on Windows |
 | Two days with the cat in a real client, Fabric | pass |
 | Trouble no pattern knows, told to the cat in a real client: he sends the child to a grown-up | pass, Qwen3.5 2B |
 | Talk with the voice in a real client, a recording instead of a microphone, Qwen3.5 2B | pass |

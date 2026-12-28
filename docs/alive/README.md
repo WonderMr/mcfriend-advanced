@@ -105,7 +105,7 @@ up there too. What you say aloud does not.
 - He does not pretend to be human, and his voice is made by a computer.
 
 The checks are wrong in both directions at times. On 38 phrases about trouble written after the rules, the patterns alone
-noticed 10, and together with the smallest local model 37. Out of 42 harmless phrases 8 got the careful answer for no reason.
+noticed 10, and together with the smallest local model 37. Out of 42 harmless phrases 5 got the careful answer for no reason.
 With "no model" only the patterns work. None of this replaces an adult nearby, and the cat tells nobody what he heard.
 
 ## What is not checked yet

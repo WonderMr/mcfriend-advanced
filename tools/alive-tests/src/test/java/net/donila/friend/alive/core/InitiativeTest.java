@@ -29,6 +29,14 @@ class InitiativeTest {
     }
 
     @Test
+    void greetsAgainAfterAGoodbye() {
+        initiative.hush(at(0, null, false).at());
+        assertNull(initiative.choose(at(20, null, false), false, true, true, Temper.CURIOUS.gap, random));
+        initiative.sessionStarted(at(40, null, false).at(), true);
+        assertEquals(Initiative.Topic.GREETING, initiative.choose(at(60, null, false), false, true, true, Temper.CURIOUS.gap, random));
+    }
+
+    @Test
     void beingIgnoredMakesHimSpeakLess() {
         long minute = Moment.MINUTE;
         initiative.spoke(Initiative.Topic.PROMISE, at(0, null, false).at());

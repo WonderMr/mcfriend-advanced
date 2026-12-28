@@ -26,6 +26,7 @@ public final class Initiative {
         sessionStart = now.tick();
         breakOffered = false;
         unanswered = 0;
+        quietUntil = 0; // the clock of the world stands while nobody plays: a goodbye would swallow the next greeting
         greetingDue = greet;
     }
 

@@ -7,8 +7,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 import net.donila.friend.McFriend;
+import net.donila.friend.alive.core.Address;
 import net.donila.friend.alive.core.Answers;
 import net.donila.friend.alive.core.ChildSafety;
 import net.donila.friend.alive.core.Lang;
@@ -27,10 +27,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class BoryaChat {
-    private static final Pattern ADDRESS = Pattern.compile(
-        "^(?:@?(?:Боря|Borya)\\s*[,!:—-]\\s*|@(?:Боря|Borya)\\s+)(\\S.*)$",
-        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS
-    );
     private static final Set<BoryaEntity> PENDING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private BoryaChat() {
@@ -44,13 +40,7 @@ public final class BoryaChat {
     }
 
     private static String question(BoryaEntity borya, String message) {
-        var standard = ADDRESS.matcher(message.strip());
-        if (standard.matches()) return standard.group(1);
-        if (!borya.hasCustomName()) return null;
-        String name = Pattern.quote(borya.getName().getString());
-        var custom = Pattern.compile("^(?:@?" + name + "\\s*[,!:—-]\\s*|@" + name + "\\s+)(\\S.*)$",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS).matcher(message.strip());
-        return custom.matches() ? custom.group(1) : null;
+        return Address.question(message, borya.hasCustomName() ? borya.getName().getString() : null);
     }
 
     /** What the player said into the microphone: it is always meant for the cat, so no name is needed. */
@@ -93,19 +83,21 @@ public final class BoryaChat {
             return;
         }
         Answers.Intent intent = Answers.Intent.of(heard.clean());
-        if (intent != null) {
+        boolean model = CompanionAi.enabled(server) && (!Settings.get().throughHelper() || HelperLink.here().health().brain());
+        if (intent != null && !(model && intent.notAlone(heard.clean()))) {
             memory.initiative().answered();
             say(borya, from, Answers.answer(intent, memory, who, lang));
             return;
         }
-        if (!CompanionAi.enabled(server) || Settings.get().throughHelper() && !HelperLink.here().health().brain()) {
+        if (!model) {
             say(borya, from, Persona.withoutModel(memory.hear(who, heard.clean()), memory.temper(), lang));
             return;
         }
-        askModel(server, from, borya, heard.clean(), lang);
+        askModel(server, from, borya, heard.clean(), intent, lang);
     }
 
-    private static void askModel(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String question, Lang lang) {
+    /** @param intent what the cat answers from memory after the second look, or null when the model answers */
+    private static void askModel(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String question, Answers.Intent intent, Lang lang) {
         Memory memory = borya.alive().memory();
         String who = from.getStringUUID();
         if (!PENDING.add(borya)) {
@@ -116,7 +108,8 @@ public final class BoryaChat {
         CompletableFuture<Boolean> trouble = !SecondLook.needed(question) ? CompletableFuture.completedFuture(false)
             : unlessBusy(() -> Llm.check(provider, SecondLook.PROMPT, SecondLook.question(question)))
                 .handle((verdict, failure) -> SecondLook.sawTrouble(verdict));
-        CompletableFuture<String> response = unlessBusy(() -> Llm.ask(provider, Persona.system(memory, who, lang), question));
+        CompletableFuture<String> response = intent != null ? CompletableFuture.completedFuture(null)
+            : unlessBusy(() -> Llm.ask(provider, Persona.system(memory, who, lang), question));
 
         CompletableFuture.allOf(trouble, response).whenComplete((both, failure) ->
             server.execute(() -> {
@@ -131,6 +124,11 @@ public final class BoryaChat {
                 double range = range();
                 if (real || !CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
                         || server.getPlayerList().getPlayer(from.getUUID()) != from || !canAnswer(from, borya, range * range)) return;
+                if (intent != null) {
+                    memory.initiative().answered();
+                    say(borya, from, Answers.answer(intent, memory, who, lang));
+                    return;
+                }
                 if (failure != null) McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
                 say(borya, from, checked(failure == null ? response.join() : null, memory.temper(), lang));
             }));

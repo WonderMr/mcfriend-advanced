@@ -86,7 +86,12 @@ public final class AliveAcceptance implements ClientModInitializer {
         new Step("trouble the patterns do not know", game -> game.getConnection().sendChat("Боря, я опять спал на лестнице, меня не пустили домой"), game -> {
             heard = lastReply(game);
             return heard != null && heard.contains("расскажи взрослому");
-        }, 400)
+        }, 400),
+        new Step("trouble beside a question he answers himself", game -> game.getConnection().sendChat("Боря, что ты делаешь? Меня опять не пустили домой, я спал на лестнице"), game -> {
+            heard = lastReply(game);
+            return heard != null && heard.contains("расскажи взрослому");
+        }, 400),
+        ask("Я построил тут дом. Боря, где мы?", "Мы ")
     );
     private final List<Step> twoDays = List.of(
         world, settle,
@@ -111,6 +116,7 @@ public final class AliveAcceptance implements ClientModInitializer {
         new Step("walk away", game -> server(game, this::walkAway), game -> true, 260),
         ask("Боря, откуда ты пришёл?", "Пришёл с ", "Был там: "),
         shot("day-one"),
+        ask("Боря, мама зовёт ужинать, я пойду", "Ну иди, иди.", "До встречи!"),
         new Step("the next day comes", game -> server(game, cat -> level(cat).setDayTime(level(cat).getDayTime() + 24000L)), game -> true, 60),
         new Step("leave the world", game -> {
             game.level.disconnect();

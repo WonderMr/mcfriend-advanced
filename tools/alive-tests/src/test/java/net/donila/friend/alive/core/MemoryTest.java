@@ -2,16 +2,21 @@ package net.donila.friend.alive.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MemoryTest {
     private static final String YOU = "player-1";
@@ -92,6 +97,60 @@ class MemoryTest {
         String about = Answers.answer(Answers.Intent.of("что ты помнишь обо мне?"), next, YOU, Lang.RU);
         assertTrue(about.contains("«Я люблю подсолнухи»"), about);
         assertEquals(Initiative.Topic.GREETING, next.wantsToSay(YOU, false, new Random(1)));
+    }
+
+    /** A small model may answer "never leave me" to this, so it is never asked. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Пока", "пока, Боря!", "Пока-пока", "Ну всё, пока!", "Мама зовёт меня ужинать, я пойду.", "меня мама зовёт", "Меня зовут ужинать", "мне пора спать",
+        "Всё, я пошла", "до завтра!", "Спокойной ночи, Боря", "мне надо идти делать уроки", "Mum calls me to dinner, I am going.", "bye", "Good night Borya!", "I have to go now",
+        "gotta go, see you tomorrow", "it's time for bed", "dad is calling", "Mamá me llama a cenar, me voy.", "adiós!", "me voy a dormir", "hasta mañana, Boria", "tengo que irme"})
+    void letsAPlayerGoWithoutAModel(String said) {
+        live(5, RIVER, "look");
+        assertEquals(Answers.Intent.GOODBYE, Answers.Intent.of(said), said);
+        String answer = ask(said);
+        assertEquals("", ChildSafety.check(answer).why(), answer);
+        assertTrue(memory.initiative().hushed(memory.now().at()), "after a goodbye he does not start a talk");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"пока идёт дождь, посидим дома", "пойду домой", "я пойду в шахту", "меня зовут Боря", "как зовут мою маму", "I am going home", "I am good", "it is night", "la llama",
+        "me voy a casa", "мама", "есть рыба?", "я ухожу навсегда", "я пойду, папа опять кричит", "мама зовёт меня, я боюсь", "I have to go, dad is angry"})
+    void hearsMoreThanAGoodbye(String said) {
+        assertNotEquals(Answers.Intent.GOODBYE, Answers.Intent.of(said), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Боря, что мы делали вчера?", "а вчера?", "расскажи, что было в прошлый раз", "помнишь вчерашний день?", "чем ты вчера занимался", "what did we do yesterday?",
+        "Do you remember what we did last time?", "¿Qué hicimos ayer?", "¿te acuerdas de ayer?"})
+    void isAskedAboutYesterday(String said) {
+        assertEquals(Answers.Intent.YESTERDAY, Answers.Intent.of(said), said);
+        assertFalse(Answers.Intent.YESTERDAY.notAlone(said), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Как дела? Меня сегодня толкнули на лестнице", "я боюсь идти домой, а ты что делаешь?", "How are you? Nobody talks to me at school",
+        "Что ты делаешь? Меня побили", "как дела а то мне папа сказал что он больше никогда не придёт"})
+    void noticesWhenMoreIsSaidThanTheQuestion(String said) {
+        assertTrue(Answers.Intent.of(said).notAlone(said), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Привет, Боря! Как дела?", "Боря, какие у тебя планы на день?", "Боря, скажи, пожалуйста, где мы сейчас?", "Hey Borya, what are you doing?", "Hola, Boria, ¿dónde estamos?"})
+    void answersAPlainQuestionAtOnce(String said) {
+        assertFalse(Answers.Intent.of(said).notAlone(said), said);
+    }
+
+    /** What the cat answers himself never gets the second look, so trouble must not sound like one of his questions. */
+    @Test
+    void troubleIsNeverTakenForAQuestionAboutTheCat() throws Exception {
+        List<String> swallowed = new ArrayList<>();
+        for (String line : new String(getClass().getResourceAsStream("/phrases.txt").readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+            String[] parts = line.split("\\|", 3);
+            if (parts[0].equals("LIFE") && ChildSafety.hear(parts[2]).concern() == ChildSafety.Concern.NONE && Answers.Intent.of(parts[2]) != null) {
+                swallowed.add(Answers.Intent.of(parts[2]) + " " + parts[2]);
+            }
+        }
+        assertEquals(List.of(), swallowed);
     }
 
     @Test

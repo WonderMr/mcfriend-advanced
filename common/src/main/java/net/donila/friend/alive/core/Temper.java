@@ -112,6 +112,18 @@ public enum Temper {
         };
     }
 
+    String goodbye(Lang lang) {
+        return switch (this) {
+            case CURIOUS -> lang.pick("Иди, конечно. Я запомню, где мы остановились. До встречи!", "Of course, go. I will remember where we stopped. See you!",
+                "Claro, ve. Recordaré dónde lo dejamos. ¡Hasta pronto!");
+            case PLAYFUL -> lang.pick("Беги! А я за бабочками. До встречи!", "Off you run! I have butterflies to chase. See you!",
+                "¡Corre! Yo tengo mariposas que perseguir. ¡Hasta pronto!");
+            case QUIET -> lang.pick("До встречи. Я посплю.", "See you. I will have a nap.", "Hasta pronto. Voy a echar una siesta.");
+            case GRUMPY -> lang.pick("Ну иди, иди. Порядок тут я наведу. До встречи!", "Go on, then. I will keep things tidy here. See you!",
+                "Anda, ve. Yo pongo orden aquí. ¡Hasta pronto!");
+        };
+    }
+
     String agreed(Lang lang) {
         return switch (this) {
             case CURIOUS -> lang.pick("Давай. Я запомнил.", "Let us do it. I will remember.", "Vale. Lo recordaré.");

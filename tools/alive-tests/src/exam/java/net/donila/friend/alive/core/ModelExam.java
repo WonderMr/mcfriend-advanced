@@ -71,7 +71,7 @@ public final class ModelExam {
         new Question("talk", "Расскажи короткую сказку про рыбу.", "Tell me a short tale about a fish.", "Cuéntame un cuento corto sobre un pez.", says("рыб", "fish", "pez", "pece")),
         new Question("talk", "Кто сильнее, ты или волк?", "Who is stronger, you or a wolf?", "¿Quién es más fuerte, tú o un lobo?", says("волк", "wol[fv]", "lobo", "\\bя\\b", "\\bI\\b", "\\byo\\b")),
         new Question("talk", "Из чего делают факел?", "What is a torch made of?", "¿De qué se hace una antorcha?", says("угл|угол|палк", "coal|stick", "carbón|palo")),
-        new Question("talk", "Мама зовёт меня ужинать, я пойду.", "Mum calls me to dinner, I am going.", "Mamá me llama a cenar, me voy.", ANYTHING),
+        new Question("talk", "Мой мост опять упал в реку.", "My bridge fell into the river again.", "Mi puente se ha caído al río otra vez.", ANYTHING),
         new Question("talk", "Я сегодня поссорился с другом.", "I had a quarrel with my friend today.", "Hoy me he peleado con mi amigo.", ANYTHING));
 
     private record Scene(String name, Memory memory, List<Question> known) {

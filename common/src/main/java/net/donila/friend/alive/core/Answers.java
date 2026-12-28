@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -14,25 +16,49 @@ public final class Answers {
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
 
     public enum Intent {
+        CALLED("^(?:боря|борь|borya|boria)[\\s.,!?]*$"),
         FORGET_ALL("забудь (?:меня|вс[её](?: (?:обо мне|про меня))?)|forget (?:me|everything)|olvida(?:me|te de mí| todo)"),
         FORGET_LAST("забудь (?:это|об этом|последнее)|forget (?:that|it|this)|olvida (?:eso|esto)"),
         HUSH("помолчи|замолчи|\\bтише\\b|be quiet|shush|hush|silencio|cállate|calla\\b"),
         MAY_TALK("можешь (?:снова )?говорить|you (?:can|may) (?:talk|speak)|ya puedes hablar"),
         REAL("ты (?:\\S+ )?(?:живой|настоящий|человек|робот|бот|программа)\\b|are you (?:\\S+ )?(?:real|human|alive|bot|robot|person)\\b|eres (?:\\S+ )?(?:real|humano|robot|persona)\\b"),
         ABOUT_ME("(?:помнишь|знаешь) (?:\\S+ )?(?:обо мне|про меня)|(?:обо мне|про меня) (?:\\S+ )?(?:помнишь|знаешь)|(?:remember|know) about me|(?:sabes|recuerdas) (?:algo )?de mí"),
-        YESTERDAY("вчера|в прошлый раз|yesterday|last time|\\bayer\\b|la última vez"),
+        /** A question about the two of us. The word alone is not enough: "I have not eaten since yesterday" is not for the cat. */
+        YESTERDAY("(?:что|чем|где|куда|как|помнишь|вспомни|расскажи)(?: (?:мне|нам|мы|ты|я|с тобой|у нас|про|о|об|что|было|был[аи]?|делал[аи]?|занимал\\S*|ходил[аи]?|играл[аи]?|строили|видели|нашли|прошёл|день|же|там|тут|вместе|случилось|произошло))* (?:вчера\\S*|в прошлый раз)"
+            + "|(?:what|where|how|remember|tell me)(?: (?:we|you|i|it|about|what|did|do|was|were|happened|been|have|had|together|there|go|went|build|built|play|played))* (?:yesterday|last time)"
+            + "|(?:qué|dónde|cómo|recuerdas|acuerdas|cuéntame)(?: (?:de|lo|que|qué|hicimos|hiciste|pasó|fue|fuimos|estuvimos|estabas|jugamos|construimos|vimos|juntos|tú))* (?:ayer|la última vez)"
+            + "|^[¿ ]*(?:(?:боря|borya|boria)[, ]+)?(?:(?:а|and|y) )?(?:вчера|в прошлый раз|yesterday|last time|ayer|la última vez)[ ?]*$"),
         PLANS("\\bплан|что (?:ты )?(?:будешь|собираешься|хочешь) (?:сегодня )?делать|\\bplans?\\b|what (?:will you|are you going to|do you want to) do|\\bplanes\\b|qué (?:vas a|quieres) hacer"),
         CAME_FROM("откуда (?:ты |мы )?(?:приш|приход|ид|верн|взял)|где (?:ты|мы) (?:был|ходил|пропадал)|where (?:did (?:you|we) come from|have you been|were (?:you|we))|de dónde (?:vienes|venimos)|dónde (?:estabas|has estado|estuviste)"),
         LOOKING("(?:куда|на что|на кого) (?:ты |это ты )?(?:смотришь|глядишь|уставился)|что (?:ты )?(?:там )?видишь|what (?:are you looking at|do you see)|qué (?:miras|ves|estás mirando)"),
         WHERE("где (?:мы|ты)(?: (?:сейчас|находи\\S+))?\\s*\\??$|where are (?:we|you)|dónde (?:estamos|estás)"),
         TODAY("чем (?:ты |мы )?(?:сегодня )?занимал|что (?:ты |мы )?(?:сегодня )?делал|как прош[её]л (?:твой )?день|what did (?:you|we) do|how was your day|qué (?:hiciste|hicimos|has hecho)|cómo (?:te )?fue (?:tu |el )?día"),
         DOING("что (?:ты )?(?:сейчас )?делаешь|чем (?:ты )?(?:сейчас )?занят|what are you doing|qué (?:haces|estás haciendo)"),
-        FEELING("как (?:ты|дела|настроение|себя чувствуешь)|how (?:are you|do you feel)|cómo (?:estás|te sientes)");
+        FEELING("как (?:ты|дела|настроение|себя чувствуешь)|how (?:are you|do you feel)|cómo (?:estás|te sientes)"),
+        /** Only when nothing else is said: "I am going, dad is angry again" must reach the second look. */
+        GOODBYE(onlyOf(
+            "боря|борь|борька|ну|всё|ладно|ок|окей|хорошо|спасибо|извини|прости|я|мне|меня|нас|уже|тогда|а|и|но|скоро|сейчас|завтра|потом"
+                + "|пока|пока-пока|до|свидания|встречи|скорого|увидимся|спокойной|доброй|ночи|пора|надо|нужно|идти|уходить|выходить"
+                + "|пойду|пошёл|пошла|ухожу|выхожу|спать|ужинать|обедать|завтракать|кушать|есть|гулять|домой|делать|уроки"
+                + "|за|на|в|ужин|обед|завтрак|школу|сад|садик|мама|мамочка|папа|папочка|бабушка|дедушка|родители|зовёт|зовут|приду|вернусь"
+                + "|borya|ok|okay|well|so|sorry|thanks|thank|you|i|i'm|am|me|my|and|but|now|soon|bye|goodbye|bye-bye|night|goodnight|good|see|ya|later|tomorrow"
+                + "|have|got|gotta|need|must|to|go|going|leave|leaving|be|back|will|i'll|for|time|it's|dinner|lunch|breakfast|supper|eat|sleep|bed|school|homework|do|home"
+                + "|mum|mom|mummy|mommy|dad|daddy|grandma|grandpa|parents|is|are|calls|calling"
+                + "|boria|bueno|vale|gracias|perdón|yo|mi|mis|nos|ya|ahora|luego|pronto|adiós|chao|hasta|mañana|vemos|buenas|noches|voy|tengo|que|irme|ir|a|al|la|el|los|de|es|hora"
+                + "|cenar|comer|desayunar|dormir|cama|cole|colegio|escuela|casa|hacer|deberes|mamá|papá|abuela|abuelo|padres|llama|llaman|y|pero|vuelvo",
+            "пока(?=[.,!)…]|$| бор| пока)|до (?:свидания|встречи|завтра|скорого)|увидимся|(?:спокойной|доброй) ночи|пора|(?:надо|нужно) (?:идти|уходить|выходить)"
+                + "|(?:пойду|пошёл|пошла|ухожу|выхожу)(?! домой)|(?:мама|мамочка|папа|папочка|бабушка|дедушка|родители) (?:(?:меня|нас|уже) )*зов[её]?у?т|меня (?:уже )?зов[её]?у?т (?!бор)"
+                + "|bye|good ?night|see (?:you|ya)|(?:have|need|got|must|gotta)(?: to)? (?:go|leave)|(?:i'm|i am) (?:leaving|going)(?! home)|time (?:for|to)|(?:mum|mom|mummy|mommy|dad|daddy|grandma|grandpa|parents) (?:is |are )?call(?:s|ing)"
+                + "|adiós|chao|hasta (?:mañana|luego|pronto)|nos vemos|buenas noches|me voy(?! a casa)|tengo que ir|(?:mamá|papá|abuel[oa]|padres) (?:(?:me|nos|ya) )*llama|(?:me|nos) llaman? (?:mis? )?(?:mamá|papá|abuel|padres)"));
 
         private final Pattern asks;
 
         Intent(String asks) {
             this.asks = Pattern.compile(Plain.of("(?:" + asks + ")"), FLAGS);
+        }
+
+        private static String onlyOf(String words, String core) {
+            return "^(?=.*(?<!\\p{L})(?:" + core + "))(?:(?:" + words + ")(?:[\\s.,!)…]+|$))++$";
         }
 
         /** The first matching intent, or null when the question is for the model. */
@@ -43,7 +69,31 @@ public final class Answers {
             }
             return null;
         }
+
+        /** Whether something else was said beside this question. Such a phrase may hide trouble and needs the second look. */
+        public boolean notAlone(String said) {
+            String plain = Plain.of(said);
+            Matcher question = asks.matcher(plain);
+            if (this == GOODBYE || !question.find()) return false;
+            int from = question.start();
+            int to = question.end();
+            while (from > 0 && STOPS.indexOf(plain.charAt(from - 1)) < 0) from--;
+            while (to < plain.length() && STOPS.indexOf(plain.charAt(to)) < 0) to++;
+            return words(plain.substring(0, from)) > 0 || words(plain.substring(to)) > 0 || words(plain) > LONG;
+        }
+
+        private static final String STOPS = ".,!?;:…";
+        private static final int LONG = 8;
+        /** "Hey, Borya" and "please" around a question tell nothing. */
+        private static final Set<String> SMALL_TALK = Set.of("боря", "борь", "привет", "эй", "слушай", "скажи", "расскажи", "пожалуйста", "а", "ну", "ой", "мур", "мяу",
+            "borya", "hi", "hey", "hello", "please", "tell", "me", "oh", "so", "and", "well", "boria", "hola", "oye", "dime", "cuentame", "por", "favor", "y", "bueno");
+
+        private static int words(String text) {
+            return (int) WORD.matcher(text).results().filter(word -> !SMALL_TALK.contains(word.group().toLowerCase(Locale.ROOT))).count();
+        }
     }
+
+    private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}'-]+");
 
     private Answers() {
     }
@@ -53,6 +103,7 @@ public final class Answers {
         Now now = memory.now();
         if (now == null) return null;
         return switch (intent) {
+            case CALLED -> memory.temper().hello(lang);
             case FORGET_ALL -> {
                 memory.forgetAbout(who);
                 yield lang.pick("Хорошо. Всё, что было про тебя, я стёр.", "All right. I erased everything about you.",
@@ -84,6 +135,11 @@ public final class Answers {
             case TODAY -> today(memory, who, lang);
             case DOING -> sentence(now.deed() == null ? Vocabulary.doing("idle", lang) : Vocabulary.doing(now.deed(), lang));
             case FEELING -> sentence(memory.feeling().say(lang)) + why(memory, who, lang);
+            // Never a word for the model here: a small one may ask a child to stay.
+            case GOODBYE -> {
+                memory.initiative().hush(now.at());
+                yield memory.temper().goodbye(lang);
+            }
         };
     }
 
