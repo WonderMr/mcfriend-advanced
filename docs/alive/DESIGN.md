@@ -141,11 +141,11 @@ As of 28 December 2026.
 | Clean setup on a Mac (Apple silicon) with a stop in the middle, in an empty home folder | pass |
 | The installed profile starts the game, the game starts the helper, the helper leaves after the game | pass, started without the official launcher |
 | Removal with and without keeping the worlds | pass |
-| NeoForge | compiles, not played |
-| Forge | not compiled here |
+| NeoForge and Forge 1.21.1, and the older versions of the mod for 1.20.1 and 1.16.5 (without this memory) | compile, not played |
 | A real microphone and a child's voice | **not checked** |
 | The official launcher itself | **not checked** |
 | One-line setup (`install/`) on a clean Mac and on a clean Windows Server 2025, on GitHub's machines: download, setup, he speaks, hears himself and answers, second run, removal | pass |
+| The commands of `INSTALL-WITH-AI.md` as they are written, on the same two clean systems, with the published release | pass |
 | The game itself on Windows, and Windows 10 and 11 at home | **not checked** |
 | Macs with an Intel processor | the program is not built for them |
 | OpenAI, Anthropic and Google with a real key | **not checked**, only against stand-ins with the same protocol |
