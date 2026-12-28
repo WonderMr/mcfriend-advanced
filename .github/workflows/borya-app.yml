@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, alive]
-    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
+    paths: ["helper/**", "common/src/main/java/net/donila/friend/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
   pull_request:
-    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
+    paths: ["helper/**", "common/src/main/java/net/donila/friend/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
 
 concurrency:
   group: borya-app-${{ github.ref }}
@@ -38,8 +38,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: Mac, runner: macos-15, bundles: "app,dmg", made: "dmg/*.dmg", package: Borya-Mac.dmg }
-          - { system: Windows, runner: windows-latest, bundles: nsis, made: "nsis/*.exe", package: Borya-Windows.exe }
+          - { system: Mac, runner: macos-15, bundles: "app,dmg", made: "dmg/*.dmg", package: Borya-Mac.dmg, sum: "shasum -a 256",
+              packer: aarch64-apple-darwin, packer_sum: 226c0e0983c7f94df459997f673a8a118c63771b0175f6acf5a21b9307f2f468 }
+          - { system: Windows, runner: windows-latest, bundles: nsis, made: "nsis/*.exe", package: Borya-Windows.exe, sum: sha256sum,
+              packer: x86_64-pc-windows-msvc, packer_sum: b4ecddd30c3150e0c9ca829a2b65d8c56e03adfb94bb9bb2437cafb2c0b32f3c }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -57,7 +59,12 @@ jobs:
         run: cargo test --locked
         working-directory: helper
       - name: Get the packer
-        run: cargo install tauri-cli --version 2.13.1 --locked
+        run: |
+          curl -fsSL -o packer.zip https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-${{ matrix.packer }}.zip
+          echo "${{ matrix.packer_sum }}  packer.zip" | ${{ matrix.sum }} -c -
+          unzip -q packer.zip -d "$HOME/.cargo/bin"
+          chmod +x "$HOME/.cargo/bin/"cargo-tauri*
+          cargo tauri --version
       - name: Pack
         run: sh app/build.sh --bundles ${{ matrix.bundles }}
         working-directory: helper
@@ -65,7 +72,7 @@ jobs:
         run: |
           mkdir package
           cp helper/target/release/bundle/${{ matrix.made }} package/${{ matrix.package }}
-          cd package && shasum -a 256 ${{ matrix.package }} | tee SHA256SUMS
+          cd package && ${{ matrix.sum }} ${{ matrix.package }} | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Borya-${{ matrix.system }}
