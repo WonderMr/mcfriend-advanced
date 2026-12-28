@@ -7,4 +7,24 @@ rust-version.workspace = true
 description = "Local ears, voice and brain for the Borya companion cat. Listens on 127.0.0.1 only."
 
 [dependencies]
+anthropic = { version = "=0.5.0", default-features = false, features = ["rustls"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+bzip2 = "0.6"
+cpal = "0.18.2"
+directories = "6.0.0"
+flate2 = "1"
+keyring = "4.2.0"
+rand = "0.9"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11.3"
 sherpa-onnx = "=2.0.4"
+sysinfo = "0.40.5"
+tar = "0.4"
+tokio = { version = "1.55.1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+anthropic = { version = "=0.5.0", default-features = false, features = ["rustls", "test-util"] }
+tempfile = "3"

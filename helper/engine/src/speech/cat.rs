@@ -45,16 +45,16 @@ impl Mood {
     }
 
     pub fn delivery(self) -> Delivery {
-        let calm = Delivery { semitones: 0.0, tempo: 1.0, loud: 0.85, melody: 0.5, tail: 0.0, trill: 0.0, purr: 0.0, growl: 0.0, shiver: 0.0 };
+        let calm = Delivery { semitones: 0.0, tempo: 1.06, loud: 0.85, melody: 0.5, tail: 0.0, trill: 0.0, purr: 0.0, growl: 0.0, shiver: 0.0 };
         match self {
             Mood::Calm => calm,
-            Mood::Joy => Delivery { semitones: 1.6, tempo: 1.1, loud: 1.0, melody: 1.1, tail: 1.0, trill: 1.0, ..calm },
-            Mood::Fear => Delivery { semitones: 2.2, tempo: 1.18, loud: 0.95, melody: 0.4, shiver: 0.5, ..calm },
+            Mood::Joy => Delivery { semitones: 1.4, tempo: 1.14, loud: 1.0, melody: 1.1, tail: 1.0, trill: 1.0, ..calm },
+            Mood::Fear => Delivery { semitones: 1.8, tempo: 1.22, loud: 0.95, melody: 0.4, shiver: 0.5, ..calm },
             Mood::Question => Delivery { semitones: 0.6, melody: 0.7, tail: 2.4, trill: 0.6, ..calm },
-            Mood::Grumble => Delivery { semitones: -1.8, tempo: 0.93, loud: 0.85, melody: 0.3, tail: -1.4, growl: 0.35, ..calm },
+            Mood::Grumble => Delivery { semitones: -1.8, tempo: 1.0, loud: 0.85, melody: 0.3, tail: -1.4, growl: 0.35, ..calm },
             Mood::Angry => Delivery { semitones: -0.8, tempo: 1.08, loud: 1.0, melody: 0.9, tail: -1.0, growl: 0.55, ..calm },
-            Mood::Purr => Delivery { semitones: -0.6, tempo: 0.9, loud: 0.75, melody: 0.6, tail: -0.6, trill: 0.5, purr: 0.5, ..calm },
-            Mood::Hurt => Delivery { semitones: 2.6, tempo: 1.0, loud: 1.0, melody: 0.6, tail: -2.6, shiver: 0.35, ..calm },
+            Mood::Purr => Delivery { semitones: -0.6, tempo: 0.98, loud: 0.75, melody: 0.6, tail: -0.6, trill: 0.5, purr: 0.5, ..calm },
+            Mood::Hurt => Delivery { semitones: 1.6, tempo: 1.12, loud: 1.0, melody: 0.6, tail: -1.8, shiver: 0.3, ..calm },
         }
     }
 }

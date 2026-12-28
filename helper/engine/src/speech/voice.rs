@@ -10,7 +10,7 @@ use super::cat::{self, Mood};
 use super::Lang;
 
 /// Preset styles that are mixed into Borya, with their shares. Nobody but him speaks with the mixture.
-const BLEND: [(usize, f32); 2] = [(1, 0.5), (8, 0.5)];
+const BLEND: [(usize, f32); 2] = [(1, 0.6), (8, 0.4)];
 const STYLE_FILE: &str = "borya-style.bin";
 const STEPS: i32 = 6;
 
@@ -72,6 +72,9 @@ impl Voice {
         if !text.chars().any(char::is_alphanumeric) {
             return (mood == Mood::Purr).then(|| cat::purring(rate, 2.5));
         }
+        if text.chars().any(is_unknown_script) {
+            return None;
+        }
         let raw = self.raw(text, lang, mood.delivery().synthesis_speed())?;
         let out = cat::perform(&raw, rate, mood);
         (!out.is_empty()).then_some(out)
@@ -90,6 +93,11 @@ impl Voice {
             .generate_with_config(&text.replace('\0', " "), &config, None::<fn(&[f32], f32) -> bool>)
             .map(|audio| audio.samples().to_vec())
     }
+}
+
+/// He reads the Latin and the Cyrillic alphabet; anything else would come out as noise.
+fn is_unknown_script(c: char) -> bool {
+    c.is_alphabetic() && !matches!(c, '\0'..='\u{024F}' | '\u{0400}'..='\u{04FF}')
 }
 
 /// Averages the chosen presets into a file with one style. Layout: six little-endian i64 sizes, then two tables of f32.
