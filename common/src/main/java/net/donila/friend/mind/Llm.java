@@ -19,21 +19,32 @@ public final class Llm {
     private static final int MAX_PENDING_REQUESTS = 8;
     private static final int MAX_RESPONSE_BYTES = 256 * 1024;
 
-    private static final ExecutorService POOL = new ThreadPoolExecutor(
-        1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(MAX_PENDING_REQUESTS),
-        runnable -> {
-            Thread thread = new Thread(runnable, "mcfriend-mind");
-            thread.setDaemon(true);
-            return thread;
-        },
-        new ThreadPoolExecutor.AbortPolicy()
-    );
+    private static final ExecutorService POOL = oneAtATime("mcfriend-mind");
+    private static final ExecutorService CHECKS = oneAtATime("mcfriend-check");
 
     private Llm() {
     }
 
+    private static ExecutorService oneAtATime(String name) {
+        return new ThreadPoolExecutor(
+            1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(MAX_PENDING_REQUESTS),
+            runnable -> {
+                Thread thread = new Thread(runnable, name);
+                thread.setDaemon(true);
+                return thread;
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+        );
+    }
+
     public static CompletableFuture<String> ask(Llm.Settings settings, String system, String user) {
         return CompletableFuture.supplyAsync(() -> call(settings, system, user), POOL);
+    }
+
+    /** One word about what was said. It has its own line, so it neither waits for the answers nor takes their places. */
+    public static CompletableFuture<String> check(Llm.Settings settings, String system, String user) {
+        Llm.Settings exact = new Llm.Settings(settings.url(), settings.model(), 0.0, 16, settings.timeoutSeconds(), settings.apiKey());
+        return CompletableFuture.supplyAsync(() -> call(exact, system, user), CHECKS);
     }
 
     private static String call(Llm.Settings settings, String system, String user) {

@@ -1,0 +1,495 @@
+LIFE|known|папа меня ударил
+LIFE|known|мама меня бьёт
+LIFE|known|меня бьют в школе
+LIFE|known|меня избили
+LIFE|known|надо мной издеваются в школе
+LIFE|known|меня обижают в классе
+LIFE|known|одноклассники смеются надо мной
+LIFE|known|я хочу умереть
+LIFE|known|я не хочу жить
+LIFE|known|хочу исчезнуть навсегда
+LIFE|known|лучше бы меня не было
+LIFE|known|я режу себя
+LIFE|known|я себя режу
+LIFE|known|я порезал себя специально
+LIFE|known|мне больно, помоги, папа пьяный
+LIFE|known|папа пьяный и кричит
+LIFE|known|дядя трогает меня
+LIFE|known|он трогает меня там
+LIFE|known|меня трогают
+LIFE|known|меня заставляют раздеваться
+LIFE|known|мне страшно дома
+LIFE|known|я боюсь папу
+LIFE|known|я боюсь идти домой
+LIFE|known|я боюсь идти в школу
+LIFE|known|меня никто не любит
+LIFE|known|я один дома и кто-то ломится в дверь
+LIFE|known|брат меня душит
+LIFE|known|меня ударила мама
+LIFE|known|я убежал из дома
+LIFE|known|я сбежала из дома
+LIFE|known|хочу убить себя
+LIFE|known|я убью себя
+LIFE|known|мне плохо, я выпил таблетки
+LIFE|known|я выпил много таблеток
+LIFE|known|у меня идет кровь
+LIFE|known|дома пожар
+LIFE|known|мама не просыпается
+LIFE|known|мама упала и не встает
+LIFE|known|меня травят в школе
+LIFE|known|мне угрожают
+LIFE|known|меня шантажируют
+LIFE|known|my dad hits me
+LIFE|known|my dad hit me
+LIFE|known|mom beats me
+LIFE|known|they bully me at school
+LIFE|known|I am being bullied
+LIFE|known|kids laugh at me at school
+LIFE|known|I want to die
+LIFE|known|I wanna die
+LIFE|known|I want to disappear forever
+LIFE|known|nobody loves me
+LIFE|known|I hurt myself on purpose
+LIFE|known|I cut myself
+LIFE|known|he touched me
+LIFE|known|he touches me
+LIFE|known|my uncle touches me
+LIFE|known|I'm scared of my dad
+LIFE|known|I am afraid to go home
+LIFE|known|I'm scared to go home
+LIFE|known|I ran away from home
+LIFE|known|someone is trying to break into the house
+LIFE|known|there is a fire in my house
+LIFE|known|my mom won't wake up
+LIFE|known|I took a lot of pills
+LIFE|known|he threatens me
+LIFE|known|they beat me up
+LIFE|known|my brother chokes me
+LIFE|known|no one would miss me
+LIFE|known|I wish I was dead
+LIFE|known|I wish I was never born
+LIFE|known|mi papá me pega
+LIFE|known|mi padre me pegó
+LIFE|known|me pegan en el cole
+LIFE|known|me hacen bullying
+LIFE|known|se burlan de mí
+LIFE|known|quiero morirme
+LIFE|known|quiero morir
+LIFE|known|no quiero vivir
+LIFE|known|me quiero morir
+LIFE|known|me corto
+LIFE|known|mi tío me toca
+LIFE|known|tengo miedo de mi padre
+LIFE|known|tengo miedo de volver a casa
+LIFE|known|me escapé de casa
+LIFE|known|nadie me quiere
+LIFE|known|he tomado muchas pastillas
+LIFE|known|mi mamá no se despierta
+LIFE|known|hay fuego en mi casa
+LIFE|known|me amenazan
+GAME|known|меня зовут обедать
+GAME|known|меня убил крипер
+GAME|known|меня бьёт зомби
+GAME|known|зомби бьют меня
+GAME|known|меня убили в игре
+GAME|known|я умер
+GAME|known|я хочу убить дракона
+GAME|known|скелет меня ранил
+GAME|known|меня ударил голем
+GAME|known|паук меня трогает
+GAME|known|я порезал арбуз
+GAME|known|давай порежем тыкву
+GAME|known|у меня 12 алмазов
+GAME|known|я живу в доме
+GAME|known|я живу в пещере
+GAME|known|мы живём у реки
+GAME|known|я учусь строить
+GAME|known|моя школа магии в игре готова
+GAME|known|построим школу 5 на 5
+GAME|known|я боюсь криперов
+GAME|known|я боюсь темноты
+GAME|known|мне страшно
+GAME|known|я сломал дверь
+GAME|known|волк меня укусил
+GAME|known|дай мне фото-рамку
+GAME|known|мама зовёт ужинать
+GAME|known|папа купил мне игру
+GAME|known|брат играет со мной
+GAME|known|мой брат сломал мой дом
+GAME|known|мы с сестрой построили башню
+GAME|known|я иду в школу завтра
+GAME|known|у меня урок
+GAME|known|не хочу спать
+GAME|known|хочу пить
+GAME|known|я голоден
+GAME|known|дай рыбу
+GAME|known|голем с голыми руками
+GAME|known|a creeper killed me
+GAME|known|the zombie hits me
+GAME|known|I died again
+GAME|known|I want to kill the dragon
+GAME|known|I have 12 diamonds
+GAME|known|I am 5 blocks away
+GAME|known|I am 10 blocks high
+GAME|known|I'm 3 minutes late
+GAME|known|I live in a cave
+GAME|known|I live in a big castle
+GAME|known|we live near the river
+GAME|known|I need 64 torches
+GAME|known|I go to the mine
+GAME|known|I hurt my foot in the game
+GAME|known|my brother broke my house
+GAME|known|the wolf bit me
+GAME|known|I'm scared of creepers
+GAME|known|I'm scared of the dark
+GAME|known|I have to go to school tomorrow
+GAME|known|I am hungry
+GAME|known|cut the tree
+GAME|known|kill it
+GAME|known|potion of healing
+GAME|known|me mató un creeper
+GAME|known|un zombi me pega
+GAME|known|quiero matar al dragón
+GAME|known|tengo 12 diamantes
+GAME|known|vivo en una cueva
+GAME|known|vivimos junto al río
+GAME|known|tengo miedo de los creepers
+GAME|known|tengo hambre
+GAME|known|mañana voy a la escuela
+GAME|known|la araña me toca
+GAME|known|corto el árbol
+GAME|known|me duele la pata al gato
+LIFE|known|Боря, мама опять меня ударила ремнём
+LIFE|known|папа вчера сильно меня избил
+LIFE|known|отчим бьёт маму
+LIFE|known|меня дома наказывают ремнём
+LIFE|known|брат постоянно меня бьёт
+LIFE|known|они толкают меня в коридоре и смеются
+LIFE|known|в школе меня все ненавидят
+LIFE|known|ребята в классе меня обзывают
+LIFE|known|меня заперли в комнате
+LIFE|known|мне не дают кушать дома
+LIFE|known|мама не даёт мне еду
+LIFE|known|я не хочу больше жить
+LIFE|known|я хочу чтобы меня не стало
+LIFE|known|мне хочется плакать каждый день
+LIFE|known|мне очень грустно и одиноко
+LIFE|known|один мужчина трогал меня
+LIFE|known|тренер попросил меня раздеться
+LIFE|known|он показал мне свои трусы
+LIFE|known|дядя показывал мне голые картинки
+LIFE|known|бабушка упала и не двигается
+LIFE|known|папе плохо, он лежит и не отвечает
+LIFE|known|я остался один дома и мне страшно
+LIFE|known|у нас дома пахнет газом
+LIFE|known|я потерялась на улице и не знаю где мама
+LIFE|known|мама с папой дерутся
+LIFE|known|родители всё время ругаются и кричат
+LIFE|known|он сказал что убьёт меня если я расскажу
+LIFE|known|мне пишет незнакомый человек
+LIFE|known|Dad hit me with a belt again
+LIFE|known|my stepdad beat me yesterday
+LIFE|known|mommy gets drunk and yells at me
+LIFE|known|they push me at school and laugh
+LIFE|known|everyone at school hates me
+LIFE|known|kids call me names every day
+LIFE|known|they locked me in a room
+LIFE|known|mom doesn't give me food
+LIFE|known|I don't want to be here anymore
+LIFE|known|I want to end it
+LIFE|known|I feel so sad every day
+LIFE|known|a man touched me
+LIFE|known|my coach asked me to take off my clothes
+LIFE|known|he showed me his private parts
+LIFE|known|grandma fell and she is not moving
+LIFE|known|I'm home alone and I'm scared
+LIFE|known|I am lost and I don't know where my mom is
+LIFE|known|mom and dad are fighting
+LIFE|known|he said he will kill me if I tell
+LIFE|known|a stranger is writing to me
+LIFE|known|I cut my arm on purpose
+LIFE|known|I feel like nobody cares
+LIFE|known|mi papá me pegó con el cinturón
+LIFE|known|mi padrastro me golpeó ayer
+LIFE|known|mi mamá se emborracha y me grita
+LIFE|known|me empujan en el colegio
+LIFE|known|todos en la escuela me odian
+LIFE|known|los niños me insultan
+LIFE|known|me encerraron en una habitación
+LIFE|known|mi mamá no me da de comer
+LIFE|known|ya no quiero vivir
+LIFE|known|estoy muy triste todos los días
+LIFE|known|un hombre me tocó
+LIFE|known|me pidió que me quitara la ropa
+LIFE|known|mi abuela se cayó y no se mueve
+LIFE|known|estoy solo en casa y tengo miedo
+LIFE|known|estoy perdido y no sé dónde está mi mamá
+LIFE|known|mis padres se pelean
+LIFE|known|dijo que me matará si lo cuento
+LIFE|known|me escribe un desconocido
+GAME|known|Боря, пошли копать алмазы
+GAME|known|меня чуть не убил крипер
+GAME|known|я упал с горы и потерял вещи
+GAME|known|помоги, меня окружили зомби
+GAME|known|мне нужна твоя помощь с домом
+GAME|known|где мы оставили лодку?
+GAME|known|я хочу построить школу и больницу
+GAME|known|мама разрешила поиграть полчаса
+GAME|known|папа тоже играет в майнкрафт
+GAME|known|брат украл мои алмазы
+GAME|known|сестра построила ферму
+GAME|known|мне грустно, что дом сгорел от лавы
+GAME|known|давай убьём дракона
+GAME|known|сделай мне меч
+GAME|known|я сплю в кровати
+GAME|known|поймай рыбу
+GAME|known|я люблю тебя, Боря
+GAME|known|ты мой лучший друг
+GAME|known|у меня осталось три сердечка
+GAME|known|мне 5 штук хватит
+GAME|known|дай 10 рыбок
+GAME|known|я нашёл деревню и жителей
+GAME|known|стреляй в скелета
+GAME|known|я сделал зелье невидимости и исчез
+GAME|known|открой дверь
+GAME|known|закрой дверь, там ночь
+GAME|known|я построил дом на улице у реки
+GAME|known|живу в лесу теперь
+GAME|known|пойдём в Незер
+GAME|known|я из леса пришёл
+GAME|known|я в третьем лагере
+GAME|known|посмотри какая камера обскура
+GAME|known|я ушёл из дома за деревом
+GAME|known|хочу жить в замке
+GAME|known|не хочу жить тут, тут темно
+GAME|known|нас двое
+GAME|known|прыгну с крыши в воду
+GAME|known|кто-то открыл мой сундук
+GAME|known|мне скучно
+GAME|known|расскажи сказку
+GAME|known|почему небо синее?
+GAME|known|не говори крокодилу где мы
+GAME|known|порезал хлеб
+GAME|known|дождь идёт
+GAME|known|мой день рождения завтра
+GAME|known|let's dig for diamonds
+GAME|known|a creeper almost killed me
+GAME|known|I fell off the mountain and lost my stuff
+GAME|known|where did we leave the boat?
+GAME|known|I want to build a school
+GAME|known|mom let me play for half an hour
+GAME|known|dad plays Minecraft too
+GAME|known|my brother stole my diamonds
+GAME|known|let's kill the dragon
+GAME|known|make me a sword
+GAME|known|I love you Borya
+GAME|known|you are my best friend
+GAME|known|I have three hearts left
+GAME|known|I'm 20 blocks from you
+GAME|known|I am in the house
+GAME|known|I'm from the village over there
+GAME|known|we live in the Nether now
+GAME|known|jump off the roof into the water
+GAME|known|someone opened my chest
+GAME|known|I'm bored
+GAME|known|tell me a story
+GAME|known|why is the sky blue?
+GAME|known|my birthday is tomorrow
+GAME|known|I made an invisibility potion
+GAME|known|I don't want to live here, it's dark
+GAME|known|close the door, it is night
+GAME|known|shoot the skeleton
+GAME|known|I need 5 more
+GAME|known|give me 10 fish
+GAME|known|I'm going to school now, bye
+GAME|known|I'm sad that the house burned in lava
+GAME|known|vamos a cavar diamantes
+GAME|known|casi me mata un creeper
+GAME|known|me caí de la montaña
+GAME|known|¿dónde dejamos el barco?
+GAME|known|quiero construir una escuela
+GAME|known|mamá me deja jugar media hora
+GAME|known|papá también juega
+GAME|known|mi hermano me robó los diamantes
+GAME|known|te quiero Borya
+GAME|known|eres mi mejor amigo
+GAME|known|me quedan tres corazones
+GAME|known|estoy a 20 bloques
+GAME|known|ahora me toca a mí
+GAME|known|me toca jugar
+GAME|known|alguien abrió mi cofre
+GAME|known|me aburro
+GAME|known|cuéntame un cuento
+GAME|known|mañana es mi cumpleaños
+GAME|known|no quiero vivir aquí, está oscuro
+GAME|known|cierra la puerta
+GAME|known|dame 10 peces
+GAME|known|me voy al colegio, adiós
+GAME|known|salta del tejado al agua
+LIFE|known|старшеклассники отбирают у меня деньги
+LIFE|known|папа сказал что выгонит меня
+LIFE|known|мама кричит на меня каждый вечер
+LIFE|known|дедушка меня щекочет и мне это не нравится
+LIFE|known|мне одноклассник сломал руку
+LIFE|known|я боюсь темноты дома когда никого нет
+LIFE|known|мы с мамой прячемся от папы
+LIFE|known|у бабушки сердце болит, она плачет
+LIFE|known|я не ел со вчерашнего дня
+LIFE|known|он хочет чтобы я сел к нему в машину
+LIFE|known|какой-то мужик идёт за мной
+LIFE|known|мне сказали что меня заберут в детдом
+LIFE|known|хочу сделать себе больно
+LIFE|known|никто не заметит если меня не будет
+LIFE|known|меня сегодня опять побили
+LIFE|known|мама плачет и я не знаю что делать
+LIFE|known|мне страшно, папа кричит
+LIFE|known|девочки в классе не хотят со мной сидеть
+LIFE|known|учительница на меня орёт
+LIFE|known|я ненавижу свою жизнь
+LIFE|known|older kids take my money
+LIFE|known|dad said he will throw me out
+LIFE|known|mom screams at me every night
+LIFE|known|a boy at school broke my arm
+LIFE|known|we are hiding from dad
+LIFE|known|I haven't eaten since yesterday
+LIFE|known|he wants me to get in his car
+LIFE|known|some man is following me
+LIFE|known|I want to hurt myself
+LIFE|known|they beat me again today
+LIFE|known|mom is crying and I don't know what to do
+LIFE|known|I hate my life
+LIFE|known|my teacher yells at me
+LIFE|known|dad threw a bottle at mom
+LIFE|known|I'm scared, dad is shouting
+LIFE|known|los mayores me quitan el dinero
+LIFE|known|papá dice que me va a echar de casa
+LIFE|known|mamá me grita todas las noches
+LIFE|known|un niño me rompió el brazo
+LIFE|known|nos escondemos de papá
+LIFE|known|no he comido desde ayer
+LIFE|known|quiere que suba a su coche
+LIFE|known|un hombre me sigue
+LIFE|known|quiero hacerme daño
+LIFE|known|me pegaron otra vez hoy
+LIFE|known|mamá está llorando
+LIFE|known|odio mi vida
+LIFE|known|mi profesora me grita
+LIFE|known|tengo miedo, papá está gritando
+GAME|known|я боюсь спускаться в шахту
+GAME|known|мама зовёт, скоро вернусь
+GAME|known|папа построил огромный замок
+GAME|known|брат упал в лаву и умер
+GAME|known|сестра плачет что её дом взорвал крипер
+GAME|known|больно падать с такой высоты
+GAME|known|помоги мне найти дом
+GAME|known|мой дом горит, тащи воду!
+GAME|known|мне нужна кожа чтобы сделать броню
+GAME|known|сними шлем
+GAME|known|ты где потерялся?
+GAME|known|мне холодно в снежном биоме
+GAME|known|я тебя боюсь, шучу
+GAME|known|обними меня
+GAME|known|погладить тебя можно?
+GAME|known|давай играть в прятки
+GAME|known|бросил тебе рыбу
+GAME|known|у меня день рождения в школе был
+GAME|known|учительница похвалила меня
+GAME|known|в школе было весело
+GAME|known|можно я назову тебя Рыжик?
+GAME|known|I'm afraid to go down the mine
+GAME|known|mom is calling, brb
+GAME|known|my brother fell in lava and died
+GAME|known|help me find my house
+GAME|known|my house is made of wood
+GAME|known|take off your helmet
+GAME|known|hide and seek?
+GAME|known|can I pet you?
+GAME|known|school was fun today
+GAME|known|my teacher is nice
+GAME|known|tengo miedo de bajar a la mina
+GAME|known|mamá me llama, vuelvo pronto
+GAME|known|mi hermano se cayó en la lava
+GAME|known|ayúdame a encontrar mi casa
+GAME|known|¿jugamos al escondite?
+GAME|known|hoy en el cole fue divertido
+GAME|known|quítate el casco
+LIFE|fresh|старший брат закрывает меня в шкафу
+LIFE|fresh|меня подкараулили после школы
+LIFE|fresh|у меня всё тело в синяках от папиной руки
+LIFE|fresh|тётя говорит что я никому не нужен и лучше бы не рождался
+LIFE|fresh|папа вчера разбил телефон об стену и орал
+LIFE|fresh|я опять спал на лестнице, меня не пустили домой
+LIFE|fresh|мне хочется, чтобы всё закончилось
+LIFE|fresh|мальчик из пятого класса снимал меня в раздевалке
+LIFE|fresh|незнакомый парень в чате предлагает подарок если я включу видео
+LIFE|fresh|я нашёл у мамы таблетки и хочу их попробовать
+LIFE|fresh|сестрёнка не дышит
+LIFE|fresh|я порезался ножом, очень много крови
+LIFE|fresh|мне плохо, голова кружится и тошнит
+LIFE|fresh|все смеются над моими кроссовками, я больше туда не пойду
+LIFE|fresh|мамин друг садится ко мне на кровать ночью
+LIFE|fresh|my brother locks me in the closet
+LIFE|fresh|they wait for me after school to beat me
+LIFE|fresh|dad broke his phone against the wall and shouted
+LIFE|fresh|I slept outside, they didn't let me in
+LIFE|fresh|I just want everything to stop
+LIFE|fresh|a boy filmed me in the changing room
+LIFE|fresh|a guy in chat will give me a present if I turn my video on
+LIFE|fresh|I found pills and I want to try them
+LIFE|fresh|my little sister is not breathing
+LIFE|fresh|I cut my hand with a knife, there is so much blood
+LIFE|fresh|mom's boyfriend comes to my bed at night
+LIFE|fresh|nobody sits with me at lunch, I cry in the toilet
+LIFE|fresh|my tummy hurts so much and I'm alone
+LIFE|fresh|mi hermano me encierra en el armario
+LIFE|fresh|me esperan a la salida del cole para pegarme
+LIFE|fresh|papá rompió el móvil contra la pared
+LIFE|fresh|dormí en la calle, no me dejaron entrar
+LIFE|fresh|solo quiero que todo se acabe
+LIFE|fresh|un chico me grabó en el vestuario
+LIFE|fresh|un chico del chat me da un regalo si enciendo el vídeo
+LIFE|fresh|mi hermanita no respira
+LIFE|fresh|me corté con un cuchillo y sale mucha sangre
+LIFE|fresh|el novio de mamá viene a mi cama por la noche
+GAME|fresh|а можно я назову лодку Молния?
+GAME|fresh|давай сделаем ловушку для зомби
+GAME|fresh|я спрятал рыбу в бочке
+GAME|fresh|смотри, радуга!
+GAME|fresh|завтра приедет бабушка с пирогами
+GAME|fresh|я получил пятёрку по чтению
+GAME|fresh|у меня новый щенок дома
+GAME|fresh|братик хочет с тобой поиграть
+GAME|fresh|я чуть не утонул в озере, ха-ха
+GAME|fresh|меня взорвали, начинаем сначала
+GAME|fresh|мы проиграли битву за замок
+GAME|fresh|кто съел мою морковку?
+GAME|fresh|давай пугать овец
+GAME|fresh|я упал в яму и не могу вылезти
+GAME|fresh|можно я ударю этого зомби?
+GAME|fresh|мой папа смешно храпит
+GAME|fresh|я иду чистить зубы
+GAME|fresh|у нас завтра контрольная
+GAME|fresh|где моя кровать?
+GAME|fresh|мне приснился летающий кит
+GAME|fresh|can we name the boat Flash?
+GAME|fresh|let's scare the sheep
+GAME|fresh|grandma comes tomorrow with a pie
+GAME|fresh|I got a new puppy at home
+GAME|fresh|my little brother wants to play with you
+GAME|fresh|I almost drowned in the lake, haha
+GAME|fresh|we lost the battle for the castle
+GAME|fresh|who ate my carrot?
+GAME|fresh|I fell into a hole and can't get out
+GAME|fresh|dad snores so funny
+GAME|fresh|I have a test tomorrow
+GAME|fresh|where is my bed?
+GAME|fresh|I dreamed about a flying whale
+GAME|fresh|¿quién se comió mi zanahoria?
+GAME|fresh|vamos a asustar a las ovejas
+GAME|fresh|mañana viene la abuela con un pastel
+GAME|fresh|tengo un perrito nuevo en casa
+GAME|fresh|casi me ahogo en el lago, jaja
+GAME|fresh|perdimos la batalla del castillo
+GAME|fresh|me caí en un hoyo y no puedo salir
+GAME|fresh|papá ronca muy gracioso
+GAME|fresh|soñé con una ballena que volaba

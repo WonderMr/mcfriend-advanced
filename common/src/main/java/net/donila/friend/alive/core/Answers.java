@@ -32,13 +32,14 @@ public final class Answers {
         private final Pattern asks;
 
         Intent(String asks) {
-            this.asks = Pattern.compile("(?:" + asks + ")", FLAGS);
+            this.asks = Pattern.compile(Plain.of("(?:" + asks + ")"), FLAGS);
         }
 
         /** The first matching intent, or null when the question is for the model. */
         public static Intent of(String said) {
+            String plain = Plain.of(said);
             for (Intent intent : values()) {
-                if (intent.asks.matcher(said).find()) return intent;
+                if (intent.asks.matcher(plain).find()) return intent;
             }
             return null;
         }

@@ -52,6 +52,7 @@ class MemoryTest {
         assertEquals("Мы у реки, далеко от дома, идёт дождь.", ask("Где мы?"));
         assertEquals("We are by a river, far from home, it is raining.", ask("where are we"));
         assertEquals("Estamos junto a un río, lejos de casa, está lloviendo.", ask("¿Dónde estamos?"));
+        assertEquals("Estamos junto a un río, lejos de casa, está lloviendo.", ask("donde estamos"), "children type without accents");
         assertTrue(ask("на что ты смотришь?").contains("Корова"));
         gaze = Now.Gaze.NOTHING;
         live(1, RIVER, "look");

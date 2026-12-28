@@ -30,7 +30,8 @@ impl LocalModel {
         command
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .arg("--model").arg(model)
-            .args(["--ctx-size", "4096", "--parallel", "1", "--reasoning", "off", "--no-webui", "--offline"])
+            // Two places: the talk and the second look at the child's words each keep their own beginning read.
+            .args(["--ctx-size", "8192", "--parallel", "2", "--reasoning", "off", "--no-webui", "--offline"])
             // The environment is closed to other users, the command line is not.
             .env("LLAMA_API_KEY", &token)
             .stdin(Stdio::null())
@@ -77,7 +78,7 @@ impl LocalModel {
                     {"role": "user", "content": question.user},
                 ],
                 "max_tokens": question.max_tokens,
-                "temperature": 0.7,
+                "temperature": if question.exact { 0.0 } else { 0.7 },
                 "top_p": 0.9,
                 "repeat_penalty": 1.05,
                 "cache_prompt": true,

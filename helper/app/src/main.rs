@@ -141,7 +141,7 @@ async fn say(app: State<'_, App>, text: String, lang: String, mood: String) -> R
 /// One short question, to see that the chosen model answers.
 #[tauri::command]
 async fn try_brain(app: State<'_, App>, system: String, user: String) -> Result<String, String> {
-    app.engine.think(&Question { system, user, max_tokens: 60 }).await.map_err(|trouble| trouble.to_string())
+    app.engine.think(&Question { system, user, max_tokens: 60, exact: false }).await.map_err(|trouble| trouble.to_string())
 }
 
 #[tauri::command]

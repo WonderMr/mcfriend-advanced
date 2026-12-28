@@ -15,6 +15,8 @@ pub struct Question {
     pub system: String,
     pub user: String,
     pub max_tokens: u32,
+    /// A question with one right answer, not a talk: the mod asks for temperature 0.
+    pub exact: bool,
 }
 
 impl Question {
@@ -31,7 +33,8 @@ impl Question {
         };
         let user = of("user").filter(|text| !text.trim().is_empty())?;
         let max_tokens = body["max_tokens"].as_u64().unwrap_or(120).clamp(16, u64::from(MOST_TOKENS)) as u32;
-        Some(Self { system: of("system")?, user, max_tokens })
+        let exact = body["temperature"].as_f64() == Some(0.0);
+        Some(Self { system: of("system")?, user, max_tokens, exact })
     }
 }
 
@@ -82,7 +85,13 @@ mod tests {
     fn reads_what_the_mod_sends() {
         let body = json!({"model": "borya", "max_tokens": 120, "messages": [
             {"role": "system", "content": "You are a cat."}, {"role": "user", "content": "Hi"}]});
-        assert_eq!(Question::read(&body), Some(Question { system: "You are a cat.".into(), user: "Hi".into(), max_tokens: 120 }));
+        assert_eq!(Question::read(&body), Some(Question { system: "You are a cat.".into(), user: "Hi".into(), max_tokens: 120, exact: false }));
+    }
+
+    #[test]
+    fn a_question_with_one_right_answer_is_marked() {
+        let ask = |heat: f64| Question::read(&json!({"temperature": heat, "messages": [{"role": "user", "content": "Hi"}]})).unwrap().exact;
+        assert_eq!((ask(0.0), ask(0.7)), (true, false));
     }
 
     #[test]

@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import net.donila.friend.McFriend;
 import net.donila.friend.alive.core.Answers;
@@ -13,6 +14,7 @@ import net.donila.friend.alive.core.ChildSafety;
 import net.donila.friend.alive.core.Lang;
 import net.donila.friend.alive.core.Memory;
 import net.donila.friend.alive.core.Persona;
+import net.donila.friend.alive.core.SecondLook;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.entity.CompanionAi;
@@ -95,34 +97,50 @@ public final class BoryaChat {
             say(borya, from, Answers.answer(intent, memory, who, lang));
             return;
         }
-        Memory.Heard kept = memory.hear(who, heard.clean());
         if (!CompanionAi.enabled(server) || Settings.get().throughHelper() && !HelperLink.here().health().brain()) {
-            say(borya, from, Persona.withoutModel(kept, lang));
+            say(borya, from, Persona.withoutModel(memory.hear(who, heard.clean()), lang));
             return;
         }
         askModel(server, from, borya, heard.clean(), lang);
     }
 
     private static void askModel(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String question, Lang lang) {
-        if (!PENDING.add(borya)) return;
-        Llm.Settings provider = Settings.get().forRequest();
-        CompletableFuture<String> response;
-        try {
-            response = Llm.ask(provider, Persona.system(borya.alive().memory(), from.getStringUUID(), lang), question);
-        } catch (RejectedExecutionException full) {
-            PENDING.remove(borya);
+        Memory memory = borya.alive().memory();
+        String who = from.getStringUUID();
+        if (!PENDING.add(borya)) {
+            memory.hear(who, question);
             return;
         }
+        Llm.Settings provider = Settings.get().forRequest();
+        CompletableFuture<Boolean> trouble = !SecondLook.needed(question) ? CompletableFuture.completedFuture(false)
+            : unlessBusy(() -> Llm.check(provider, SecondLook.PROMPT, SecondLook.question(question)))
+                .handle((verdict, failure) -> SecondLook.sawTrouble(verdict));
+        CompletableFuture<String> response = unlessBusy(() -> Llm.ask(provider, Persona.system(memory, who, lang), question));
 
-        response.whenComplete((answer, failure) ->
+        CompletableFuture.allOf(trouble, response).whenComplete((both, failure) ->
             server.execute(() -> {
                 PENDING.remove(borya);
+                boolean real = trouble.join();
+                // Real trouble is not for the cat to keep.
+                if (!real) memory.hear(who, question);
+                if (real && server.getPlayerList().getPlayer(from.getUUID()) == from && !borya.isRemoved()) {
+                    say(borya, from, ChildSafety.reply(ChildSafety.Concern.MAYBE_REAL, lang));
+                    return;
+                }
                 double range = range();
-                if (!CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
+                if (real || !CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
                         || server.getPlayerList().getPlayer(from.getUUID()) != from || !canAnswer(from, borya, range * range)) return;
                 if (failure != null) McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
-                say(borya, from, checked(answer, lang));
+                say(borya, from, checked(failure == null ? response.join() : null, lang));
             }));
+    }
+
+    private static CompletableFuture<String> unlessBusy(Supplier<CompletableFuture<String>> request) {
+        try {
+            return request.get();
+        } catch (RejectedExecutionException full) {
+            return CompletableFuture.failedFuture(full);
+        }
     }
 
     private static String checked(String answer, Lang lang) {

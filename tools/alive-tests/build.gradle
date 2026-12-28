@@ -31,3 +31,18 @@ test {
     useJUnitPlatform()
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
+
+// The exam for a model behind a running helper: gradlew -p . exam -Phome=HELPER_HOME -Pout=ANSWERS.txt
+sourceSets {
+    exam {
+        compileClasspath += sourceSets.main.output + configurations.runtimeClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
+    test.resources.srcDirs += 'src/exam/resources'
+}
+tasks.register('exam', JavaExec) {
+    classpath = sourceSets.exam.runtimeClasspath
+    mainClass = 'net.donila.friend.alive.core.ModelExam'
+    systemProperty 'borya.home', providers.gradleProperty('home').getOrElse('')
+    args providers.gradleProperty('out').getOrElse('build/exam.txt')
+}

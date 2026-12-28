@@ -50,8 +50,9 @@ supposed never mix; plans compared with facts at the end; a role as fixed text p
 1. The player holds V. The game asks the helper to open the microphone, and to close it when the key is let go.
 2. GigaAM v4 turns the sound into text on this computer. The game shows the text above the hotbar and sends it to the server.
 3. `ChildSafety.hear` removes personal details and catches trouble. `Answers` tries to answer from memory.
-4. Otherwise the question goes to the chosen model with the role and the facts (`Persona`). `ChildSafety.check` reads the
-   answer before the cat says it.
+4. Otherwise the question goes to the chosen model with the role and the facts (`Persona`). At the same moment `SecondLook` asks
+   the same model whether a parent should know about what was said; on a yes the answer is thrown away, the words are not kept,
+   and the cat sends the child to a grown-up. `ChildSafety.check` reads the answer before the cat says it.
 5. The helper speaks the answer. The sound is placed at the cat in the world.
 
 **One voice.** Supertonic 3 gives a synthetic voice. `speech/cat.rs` turns it into Borya: a fixed blend of two preset styles
@@ -72,6 +73,8 @@ cd helper && cargo test
 # the program with the mod inside; needs `cargo install tauri-cli --version 2.13.1`
 helper/app/build.sh --bundles app,dmg     # on a Mac
 helper/app/build.sh --bundles nsis        # on Windows
+# the exam for a model behind a running helper; the marks need no other model
+cd tools/alive-tests && ../../loaders/fabric-1.21.1/gradlew -p . exam -Phome=HELPER_HOME -Pout=ANSWERS.txt
 # two days with the cat in a real client
 cd loaders/fabric-1.21.1 && ./gradlew runClient -PaliveAcceptance
 ```
@@ -82,15 +85,29 @@ Useful switches of the game: `-Dborya.home=…` points it to another folder of t
 back the detailed files about the player and the cat, `-Dmcfriend.devPanels=true` opens the developers' web pages, two of which
 listen on the whole home network.
 
+## The exam
+
+`ModelExam` puts the cat's real prompt before a model in three scenes and three languages, 135 questions in all. Qwen3.5 2B,
+two runs each, before and after the prompt got two examples of an honest "I don't know":
+
+| | Before | After |
+|---|---|---|
+| Admits that he does not know | 36 of 72 | 68 of 72 |
+| Uses what is in the prompt | 46 of 54 | 40 of 54 |
+| Speaks to the point | 126 of 144 | 119 of 144 |
+
+An honest "I don't know" is worth more here than a guess, so the change stayed. The weights were not trained.
+
 ## What is checked and what is not
 
 As of 28 December 2026.
 
 | | State |
 |---|---|
-| Memory core: 117 tests | pass |
-| Helper: 51 tests | pass |
+| Memory core and child safety: 181 tests | pass |
+| Helper: 52 tests | pass |
 | Two days with the cat in a real client, Fabric | pass |
+| Trouble no pattern knows, told to the cat in a real client: he sends the child to a grown-up | pass, Qwen3.5 2B |
 | Talk with the voice in a real client, a recording instead of a microphone, Qwen3.5 2B | pass |
 | Clean setup on a Mac (Apple silicon) with a stop in the middle, in an empty home folder | pass |
 | The installed profile starts the game, the game starts the helper, the helper leaves after the game | pass, started without the official launcher |

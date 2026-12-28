@@ -126,7 +126,7 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     fn question() -> Question {
-        Question { system: "You are a cat.".into(), user: "Привет!".into(), max_tokens: 120 }
+        Question { system: "You are a cat.".into(), user: "Привет!".into(), max_tokens: 120, exact: false }
     }
 
     /// Answers one request like the provider would and gives back what was asked.
