@@ -64,7 +64,7 @@ jobs:
           echo "${{ matrix.packer_sum }}  packer.zip" | ${{ matrix.sum }} -c -
           mkdir packer && (cd packer && jar xf ../packer.zip) # Git for Windows has no unzip
           chmod +x packer/cargo-tauri*
-          mv packer/cargo-tauri* "$HOME/.cargo/bin/"
+          mkdir -p "$HOME/.cargo/bin" && mv packer/cargo-tauri* "$HOME/.cargo/bin/"
           cargo tauri --version
       - name: Pack
         run: sh app/build.sh --bundles ${{ matrix.bundles }}

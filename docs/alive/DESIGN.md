@@ -134,7 +134,7 @@ As of 28 December 2026.
 | | State |
 |---|---|
 | Memory core and child safety: 275 tests | pass |
-| Helper: 56 tests | pass, on a Mac and on Windows |
+| Helper: 56 tests on a Mac, 55 on Windows | pass |
 | Two days with the cat in a real client, Fabric | pass |
 | Trouble no pattern knows, told to the cat in a real client: he sends the child to a grown-up | pass, Qwen3.5 2B |
 | Talk with the voice in a real client, a recording instead of a microphone, Qwen3.5 2B | pass |
@@ -145,7 +145,8 @@ As of 28 December 2026.
 | Forge | not compiled here |
 | A real microphone and a child's voice | **not checked** |
 | The official launcher itself | **not checked** |
-| Windows: the code compiles for it | nothing was run there, the installer has never been built |
+| One-line setup (`install/`) on a clean Mac and on a clean Windows Server 2025, on GitHub's machines: download, setup, he speaks, hears himself and answers, second run, removal | pass |
+| The game itself on Windows, and Windows 10 and 11 at home | **not checked** |
 | Macs with an Intel processor | the program is not built for them |
 | OpenAI, Anthropic and Google with a real key | **not checked**, only against stand-ins with the same protocol |
 | Gemma 4 E2B | **not checked**, only Qwen3.5 2B |

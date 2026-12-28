@@ -19,8 +19,9 @@ finds things to do on his own, and knows when to keep quiet.
 **By hand.** You need a Mac with an Apple processor or a Windows computer, a bought copy of Minecraft: Java Edition, its official
 launcher (opened at least once) and five minutes of an adult.
 
-1. **Mac.** Open `Borya.dmg`, drag the program to Applications and open it from there.
-   **Windows.** Run the `Borya` installer. It does not need administrator rights.
+1. Take the file from the [releases](https://github.com/WonderMr/mcfriend-advanced/releases).
+   **Mac.** Open `Borya-Mac.dmg`, drag the program to Applications and open it from there.
+   **Windows.** Run `Borya-Windows.exe`. It does not need administrator rights.
 2. Say how old the player is, choose what Borya is like and how he will think. The program checks whether the computer can run a model and
    tells you how much it will download.
 3. Listen to Borya and check the microphone.
