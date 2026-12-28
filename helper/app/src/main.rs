@@ -348,6 +348,8 @@ fn start(handle: &AppHandle, engine: Arc<Engine>) {
             eprintln!("door: {e}");
         }
     });
+    #[cfg(unix)]
+    tauri::async_runtime::spawn(leave_when_told(handle.clone()));
     let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
         loop {
@@ -357,6 +359,15 @@ fn start(handle: &AppHandle, engine: Arc<Engine>) {
             }
         }
     });
+}
+
+/// Activity Monitor and `kill` ask with a signal. Without this the model would stay in memory on its own.
+#[cfg(unix)]
+async fn leave_when_told(handle: AppHandle) {
+    if let Ok(mut told) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        told.recv().await;
+        handle.exit(0);
+    }
 }
 
 #[cfg(test)]
