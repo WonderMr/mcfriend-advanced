@@ -3,6 +3,7 @@ package net.donila.friend.alive.core;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -14,6 +15,9 @@ public final class DayPlan {
     /** Things the cat can really set out to do by himself, whatever the player is busy with. */
     public static final List<String> OWN = List.of("water", "flowers", "sun", "fire", "critters", "stars");
     private static final List<String> WISHES = List.of("water", "flowers", "sun", "fire", "critters", "stars", "follow");
+
+    /** Both are about getting warm: one of them a day is enough to dream of. */
+    private static final Map<String, String> TWINS = Map.of("sun", "fire", "fire", "sun");
 
     public enum Status { PLANNED, DONE, DROPPED }
 
@@ -45,7 +49,8 @@ public final class DayPlan {
             .forEach(habit -> add(items, chosen, habit.deed(), Why.HABIT));
         Random random = new Random(seed * 31 + now.at().day());
         for (int tries = 0; items.size() < SIZE && tries < 50; tries++) {
-            add(items, chosen, WISHES.get(random.nextInt(WISHES.size())), Why.WISH);
+            String wish = WISHES.get(random.nextInt(WISHES.size()));
+            if (!chosen.contains(TWINS.getOrDefault(wish, ""))) add(items, chosen, wish, Why.WISH);
         }
         DayPlan plan = new DayPlan();
         plan.day = now.at().day();

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tokio::sync::Mutex;
@@ -18,6 +18,8 @@ use crate::{catalog, download, keys};
 const SHORTEST_SECONDS: f32 = 0.25;
 /// A cat does not hold speeches, and a long text would keep the child waiting.
 const LONGEST_TEXT: usize = 400;
+/// The mod asks for health every 30 seconds.
+const GAME_IS_GONE_AFTER: Duration = Duration::from_secs(150);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -59,7 +61,8 @@ pub struct Engine {
     ears: Loaded<Ears>,
     voice: Loaded<Voice>,
     local: Mutex<Option<LocalModel>>,
-    last_seen: RwLock<Instant>,
+    started: Instant,
+    game_asked: RwLock<Option<Instant>>,
 }
 
 impl Engine {
@@ -76,7 +79,8 @@ impl Engine {
             ears: Loaded::default(),
             voice: Loaded::default(),
             local: Mutex::new(None),
-            last_seen: RwLock::new(Instant::now()),
+            started: Instant::now(),
+            game_asked: RwLock::new(None),
         })
     }
 
@@ -137,12 +141,19 @@ impl Engine {
         }
     }
 
-    pub fn seen(&self) {
-        *self.last_seen.write().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+    /// The game has asked for something.
+    pub fn asked(&self) {
+        *self.game_asked.write().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
     }
 
-    pub fn last_seen(&self) -> Instant {
-        *self.last_seen.read().unwrap_or_else(|e| e.into_inner())
+    /// No game runs next to this helper any more, or none has come yet.
+    pub fn is_alone(&self) -> bool {
+        !self.game_asked.read().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < GAME_IS_GONE_AFTER)
+    }
+
+    /// The same, but gives a game that is still loading the time to come.
+    pub fn is_forgotten(&self) -> bool {
+        self.is_alone() && self.started.elapsed() >= GAME_IS_GONE_AFTER
     }
 
     pub async fn listen(self: &Arc<Self>) -> Result<(), String> {
@@ -213,7 +224,7 @@ impl Engine {
             return Ok(());
         }
         let (program, model) = self.local_files()?;
-        let mut started = LocalModel::start(&program, &model)?;
+        let mut started = LocalModel::start(&program, &model, &self.home.runner())?;
         started.wait().await?;
         *local = Some(started);
         Ok(())

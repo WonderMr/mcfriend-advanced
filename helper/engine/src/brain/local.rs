@@ -5,6 +5,7 @@ use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System, UpdateKind};
 use tokio::process::{Child, Command};
 
 use super::{from_reqwest, from_status, Question, Trouble, PATIENCE};
@@ -21,7 +22,8 @@ pub struct LocalModel {
 
 impl LocalModel {
     /// Starts the server. The model is still being read when this returns, see [`Self::wait`].
-    pub fn start(program: &Path, model: &Path) -> Result<Self, String> {
+    pub fn start(program: &Path, model: &Path, note: &Path) -> Result<Self, String> {
+        end_left_behind(program, note);
         let port = free_port()?;
         let token = crate::random_token();
         let mut command = Command::new(program);
@@ -38,6 +40,9 @@ impl LocalModel {
         #[cfg(windows)]
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         let process = command.spawn().map_err(|e| format!("the local model did not start: {e}"))?;
+        if let Some(pid) = process.id() {
+            let _ = std::fs::write(note, pid.to_string());
+        }
         let http = reqwest::Client::builder().no_proxy().timeout(PATIENCE).build().map_err(|e| e.to_string())?;
         Ok(Self { process, address: format!("http://127.0.0.1:{port}"), token, http })
     }
@@ -97,6 +102,21 @@ fn whole_sentences(text: &str) -> &str {
         let end = at + text[at..].chars().next().map_or(0, char::len_utf8);
         &text[..end]
     })
+}
+
+/// A helper that crashed could not end its model, and the model holds gigabytes of memory.
+/// The number may belong to somebody else by now, so the program behind it is compared first.
+fn end_left_behind(program: &Path, note: &Path) {
+    let Some(pid) = std::fs::read_to_string(note).ok().and_then(|text| text.trim().parse::<u32>().ok()) else { return };
+    let _ = std::fs::remove_file(note);
+    let pid = Pid::from_u32(pid);
+    let what = ProcessRefreshKind::nothing().with_exe(UpdateKind::Always);
+    let Ok(mut system) = System::new_with_specifics(RefreshKind::nothing()) else { return };
+    system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, what);
+    let same = |exe: &Path| std::fs::canonicalize(exe).ok() == std::fs::canonicalize(program).ok();
+    if let Some(process) = system.process(pid).filter(|process| process.exe().is_some_and(same)) {
+        process.kill();
+    }
 }
 
 fn free_port() -> Result<u16, String> {

@@ -37,6 +37,11 @@ impl Home {
         self.0.join("running.json")
     }
 
+    /// The number of the model's process, to end one that a crashed helper has left behind.
+    pub fn runner(&self) -> PathBuf {
+        self.0.join("runner.pid")
+    }
+
     /// What the installer has done, so that it can undo exactly that.
     pub fn installed(&self) -> PathBuf {
         self.0.join("installed.json")

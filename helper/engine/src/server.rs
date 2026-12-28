@@ -1,7 +1,6 @@
 //! The door for the game: plain HTTP on 127.0.0.1, open only to who knows the token.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Request, State};
@@ -15,12 +14,10 @@ use serde_json::{json, Value};
 
 use crate::brain::{Question, Trouble};
 use crate::engine::Engine;
-use crate::home::write_private;
+use crate::home::{write_private, Home};
 
 /// The question of the mod with all the memory of the cat is a few kilobytes.
 const LARGEST_BODY: usize = 64 * 1024;
-/// The mod asks for health every 30 seconds.
-const FORGOTTEN_AFTER: Duration = Duration::from_secs(150);
 
 #[derive(Clone)]
 struct Door {
@@ -33,22 +30,23 @@ pub async fn serve(engine: Arc<Engine>, leave: impl std::future::Future<Output =
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let token = crate::random_token();
-    let file = engine.home().door();
+    let home = engine.home().clone();
+    let file = home.door();
     let note = json!({"port": port, "token": token, "pid": std::process::id()});
     write_private(&file, note.to_string().as_bytes()).map_err(|e| format!("{}: {e}", file.display()))?;
     let outcome = axum::serve(listener, router(engine, &token)).with_graceful_shutdown(leave).await.map_err(|e| e.to_string());
-    // A newer helper may have written its own address already.
-    if std::fs::read(&file).is_ok_and(|now| now == note.to_string().as_bytes()) {
-        let _ = std::fs::remove_file(&file);
-    }
+    close_door(&home);
     outcome
 }
 
-/// Ends when no game has asked for anything for a while.
-pub async fn forgotten(engine: Arc<Engine>) {
-    engine.seen();
-    while Instant::now().duration_since(engine.last_seen()) < FORGOTTEN_AFTER {
-        tokio::time::sleep(Duration::from_secs(5)).await;
+/// For a program that ends without waiting for [`serve`]: the mod must not look for it at the old address.
+pub fn close_door(home: &Home) {
+    let ours = std::fs::read(home.door())
+        .ok()
+        .and_then(|text| serde_json::from_slice::<Value>(&text).ok())
+        .is_some_and(|note| note["pid"] == std::process::id());
+    if ours {
+        let _ = std::fs::remove_file(home.door());
     }
 }
 
@@ -77,7 +75,7 @@ async fn guard(State(door): State<Door>, request: Request, next: Next) -> Respon
     if !known || headers.contains_key(header::ORIGIN) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    door.engine.seen();
+    door.engine.asked();
     next.run(request).await
 }
 
@@ -163,7 +161,7 @@ fn trouble(status: StatusCode, why: &str) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::home::Home;
+    use std::time::Duration;
 
     async fn open() -> (tempfile::TempDir, String, String) {
         let dir = tempfile::tempdir().unwrap();
@@ -198,6 +196,17 @@ mod tests {
         let (dir, _, _) = open().await;
         let mode = std::fs::metadata(dir.path().join("running.json")).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
+    }
+
+    #[tokio::test]
+    async fn the_door_is_closed_only_by_its_own_program() {
+        let (dir, _, _) = open().await;
+        let home = Home::at(dir.path());
+        close_door(&home);
+        assert!(!home.door().exists());
+        std::fs::write(home.door(), "{\"port\": 1, \"token\": \"x\", \"pid\": 1}").unwrap();
+        close_door(&home);
+        assert!(home.door().exists());
     }
 
     #[tokio::test]

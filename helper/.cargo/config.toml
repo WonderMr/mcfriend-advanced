@@ -1,0 +1,3 @@
+# The prebuilt speech library for Windows brings the C runtime inside itself, so the program must do the same.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

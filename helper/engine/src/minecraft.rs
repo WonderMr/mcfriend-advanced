@@ -97,6 +97,17 @@ pub async fn install(home: &Home, minecraft: &Path, the_mod: &Path, memory: u64,
     .save(home)
 }
 
+/// Gives the game the mod that came with this version of the program. Does nothing before the first setup.
+pub fn renew(home: &Home, the_mod: &Path) -> Result<(), String> {
+    let mods = home.game().join("mods");
+    let there = mods.join(MOD_FILE);
+    if !there.is_file() {
+        return Ok(());
+    }
+    let read = |path: &Path| std::fs::read(path).map_err(|e| format!("the mod: {e}"));
+    if read(&there)? == read(the_mod)? { Ok(()) } else { put_mod(&mods, the_mod) }
+}
+
 fn put_mod(mods: &Path, the_mod: &Path) -> Result<(), String> {
     let fail = |e: std::io::Error| format!("the mod: {e}");
     let fresh = mods.join(format!("{MOD_FILE}.new"));
@@ -284,6 +295,18 @@ mod tests {
         put(&home, &minecraft);
         let text = std::fs::read_to_string(minecraft.join("launcher_profiles.json")).unwrap();
         assert!(text.find("zeta").unwrap() < text.find("alpha").unwrap());
+    }
+
+    #[test]
+    fn a_new_version_of_the_mod_replaces_the_old_one_only_after_setup() {
+        let (dir, home, minecraft) = launcher();
+        let newer = dir.path().join("newer.jar");
+        std::fs::write(&newer, "newer").unwrap();
+        renew(&home, &newer).unwrap();
+        assert!(!home.game().exists());
+        put(&home, &minecraft);
+        renew(&home, &newer).unwrap();
+        assert_eq!(std::fs::read_to_string(home.game().join("mods/borya.jar")).unwrap(), "newer");
     }
 
     #[test]
