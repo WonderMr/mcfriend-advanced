@@ -2,14 +2,18 @@
 
 use std::path::{Path, PathBuf};
 
+/// On Windows the installer puts the program itself into `%LOCALAPPDATA%\Borya`, and removing the data must not touch it.
+/// The mod looks for the same folder, see `HelperLink.home()`.
+const FOLDER: &str = if cfg!(windows) { "Borya data" } else { "Borya" };
+
 #[derive(Clone, Debug)]
 pub struct Home(PathBuf);
 
 impl Home {
-    /// `~/Library/Application Support/Borya` on a Mac, `%LOCALAPPDATA%\Borya` on Windows.
+    /// `~/Library/Application Support/Borya` on a Mac, `%LOCALAPPDATA%\Borya data` on Windows.
     pub fn find() -> Result<Self, String> {
         let dirs = directories::BaseDirs::new().ok_or("no home folder")?;
-        Ok(Self(dirs.data_local_dir().join("Borya")))
+        Ok(Self(dirs.data_local_dir().join(FOLDER)))
     }
 
     pub fn at(path: impl Into<PathBuf>) -> Self {

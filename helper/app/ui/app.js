@@ -8,8 +8,10 @@ const cat = document.getElementById("cat");
 const line = document.getElementById("line");
 
 const CLOUDS = ["openai", "anthropic", "google"];
+const CHARACTERS = ["curious", "playful", "quiet", "grumpy"];
 let pc;       // what the program found on this computer
 let chosen;   // the settings that are being chosen
+let character; // the character that is being chosen
 
 /** Text goes in only as text: nothing from outside can become a part of the page. */
 function h(tag, props = {}, ...inside) {
@@ -59,7 +61,27 @@ function who() {
   const cards = ["under13", "under18", "adult"].map(id => ({ id, title: t(id) }));
   show(0, null, h("h1", {}, t("who")), h("p", {}, t("who_why")),
     choices("player", cards, chosen.player, id => { chosen.player = id; }),
-    buttons(button(t("back"), pc.installed ? play : hello), button(t("next"), brain, true)));
+    buttons(button(t("back"), pc.installed ? play : hello), button(t("next"), nature, true)));
+}
+
+const natures = () => choices("character", CHARACTERS.map(id => ({ id, title: t(id), why: t(`${id}_why`) })), character, id => { character = id; });
+
+function nature() {
+  show(0, null, h("h1", {}, t("character")), h("p", {}, t("character_why")), natures(),
+    buttons(button(t("back"), who), button(t("next"), brain, true)));
+}
+
+/** The same choice later, when everything is already set up. */
+function newNature() {
+  character = pc.character;
+  const wrong = h("p", { class: "bad", role: "alert" });
+  const save = button(t("save"), async () => {
+    try { await invoke("set_character", { id: character }); } catch (why) { wrong.textContent = String(why); return; }
+    pc.character = character;
+    play();
+  }, true);
+  show(5, null, h("h1", {}, t("character")), h("p", {}, t("character_why")), natures(), h("p", { class: "soft" }, t("character_when")), wrong,
+    buttons(button(t("back"), play), save));
 }
 
 function brain() {
@@ -81,7 +103,7 @@ function brain() {
   };
   show(1, null, h("h1", {}, t("brain")), h("p", {}, t("brain_why")), choices("brain", cards, now(), choose),
     h("details", { open: CLOUDS.includes(chosen.provider) }, h("summary", {}, t("cloud")), choices("brain", cloud, now(), choose)),
-    buttons(button(t("back"), who), button(t("next"), () => CLOUDS.includes(chosen.provider) ? parent() : ready(), true)));
+    buttons(button(t("back"), nature), button(t("next"), () => CLOUDS.includes(chosen.provider) ? parent() : ready(), true)));
 }
 
 async function parent() {
@@ -157,7 +179,7 @@ async function work() {
     }
   });
   try {
-    await invoke("set_up", { settings: chosen });
+    await invoke("set_up", { settings: chosen, character });
     pc = await invoke("look");
     test();
   } catch (why) {
@@ -237,11 +259,13 @@ function test() {
 
 function play() {
   chosen = { ...pc.settings };
+  character = pc.character;
   const thinks = pc.settings.provider === "local" ? (pc.settings.local_model.startsWith("gemma") ? "gemma" : "qwen") : pc.settings.provider;
   show(5, "play_line", tongues(), h("h1", {}, t("play")),
     h("ol", {}, h("li", {}, t("play_1")), h("li", {}, t("play_2")), h("li", {}, t("play_3")), h("li", {}, t("play_4a"), " ", h("kbd", {}, "V"), " ", t("play_4b"))),
     h("p", { class: "soft" }, t("memory")),
     h("div", { class: "box" }, h("p", {}, `${t("now_thinks")} `, h("b", {}, t(thinks))),
+      h("p", {}, `${t("now_is")} `, h("b", {}, t(pc.character)), ". ", h("button", { class: "link", type: "button", onclick: newNature }, t("change_character"))),
       h("p", {}, h("button", { class: "link", type: "button", onclick: () => gate(who) }, t("change"))),
       h("p", {}, h("button", { class: "link", type: "button", onclick: test }, t("check_again"))),
       h("p", {}, h("button", { class: "link", type: "button", onclick: () => gate(remove) }, t("remove")))),
@@ -288,5 +312,6 @@ cat.setAttribute("aria-label", t("hello"));
 document.getElementById("credit").textContent = t("credit");
 pc = await invoke("look");
 chosen = { ...pc.settings };
+character = pc.character;
 if (!pc.installed && pc.advised) Object.assign(chosen, { provider: "local", local_model: pc.advised });
 if (pc.installed && !pc.must_move) play(); else hello();

@@ -76,7 +76,7 @@ public final class HelperLink {
         String system = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         if (system.contains("win")) {
             String local = System.getenv("LOCALAPPDATA");
-            return local == null ? null : Path.of(local, "Borya");
+            return local == null ? null : Path.of(local, "Borya data");
         }
         String user = System.getProperty("user.home", "");
         return system.contains("mac")

@@ -23,6 +23,9 @@ const FABRIC_API_SHA256: &str = include_str!("fabric-api.sha256");
 const FABRIC_API_FILE: &str = "fabric-api-0.116.19+1.21.1.jar";
 const MOD_FILE: &str = "borya.jar";
 
+/// The characters of the cat; the mod knows the same names, see `Temper.java`. The first one is the usual Borya.
+pub const CHARACTERS: [&str; 4] = ["curious", "playful", "quiet", "grumpy"];
+
 /// The profile of the loader, exactly as Fabric publishes it: libraries with their addresses and checksums.
 const LOADER_PROFILE: &str = include_str!("fabric-loader-0.20.1-1.21.1.json");
 
@@ -77,7 +80,7 @@ fn version_id() -> String {
     format!("fabric-loader-{LOADER}-{GAME}")
 }
 
-pub async fn install(home: &Home, minecraft: &Path, the_mod: &Path, memory: u64, progress: &Progress<'_>) -> Result<(), String> {
+pub async fn install(home: &Home, minecraft: &Path, the_mod: &Path, character: &str, memory: u64, progress: &Progress<'_>) -> Result<(), String> {
     if look(minecraft) != Launcher::Found {
         return Err("the launcher has never been opened".into());
     }
@@ -85,7 +88,11 @@ pub async fn install(home: &Home, minecraft: &Path, the_mod: &Path, memory: u64,
     let api = mods.join(FABRIC_API_FILE);
     get(FABRIC_API_URL, &api, FABRIC_API_BYTES, FABRIC_API_SHA256.trim(), progress).await?;
     put_mod(&mods, the_mod)?;
-    write_config(&home.game())?;
+    write_config(&home.game(), |config| {
+        config["provider"] = json!("helper");
+        config["enabled"] = json!(true);
+    })?;
+    set_character(home, character)?;
     let made_version = add_version(minecraft)?;
     add_profile(minecraft, &home.game(), memory)?;
     let before = Installed::load(home);
@@ -115,16 +122,33 @@ fn put_mod(mods: &Path, the_mod: &Path) -> Result<(), String> {
     std::fs::rename(&fresh, mods.join(MOD_FILE)).map_err(fail)
 }
 
-/// Sends the questions of the mod to the helper and keeps every other setting that is there.
-fn write_config(game: &Path) -> Result<(), String> {
-    let path = game.join("config").join("mcfriend.json");
-    let mut config = match std::fs::read(&path) {
-        Ok(text) => serde_json::from_slice::<Value>(&text).ok().filter(Value::is_object).unwrap_or_else(|| json!({})),
-        Err(_) => json!({}),
-    };
-    config["provider"] = json!("helper");
-    config["enabled"] = json!(true);
-    write_whole(&path, config.to_string().as_bytes()).map_err(|e| format!("settings of the mod: {e}"))
+fn config_file(game: &Path) -> PathBuf {
+    game.join("config").join("mcfriend.json")
+}
+
+fn read_config(game: &Path) -> Value {
+    std::fs::read(config_file(game)).ok().and_then(|text| serde_json::from_slice::<Value>(&text).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}))
+}
+
+/// Changes the settings of the mod and keeps every other one that is there.
+fn write_config(game: &Path, change: impl FnOnce(&mut Value)) -> Result<(), String> {
+    let mut config = read_config(game);
+    change(&mut config);
+    write_whole(&config_file(game), config.to_string().as_bytes()).map_err(|e| format!("settings of the mod: {e}"))
+}
+
+/// What the cat is like, as the settings of the mod say.
+pub fn character(home: &Home) -> String {
+    let there = read_config(&home.game());
+    CHARACTERS.into_iter().find(|id| there["character"] == *id).unwrap_or(CHARACTERS[0]).to_string()
+}
+
+/// A running game keeps the old one until its next start.
+pub fn set_character(home: &Home, id: &str) -> Result<(), String> {
+    if !CHARACTERS.contains(&id) {
+        return Err(format!("unknown character {id}"));
+    }
+    write_config(&home.game(), |config| config["character"] = json!(id))
 }
 
 fn add_version(minecraft: &Path) -> Result<bool, String> {
@@ -261,7 +285,7 @@ mod tests {
     fn put(home: &Home, minecraft: &Path) {
         std::fs::create_dir_all(home.game().join("mods")).unwrap();
         put_mod(&home.game().join("mods"), &minecraft.with_file_name("mod.jar")).unwrap();
-        write_config(&home.game()).unwrap();
+        set_character(home, "quiet").unwrap();
         let made_version = add_version(minecraft).unwrap();
         add_profile(minecraft, &home.game(), 16 << 30).unwrap();
         Installed { launcher: Some(minecraft.into()), made_version, app: None }.save(home).unwrap();
@@ -343,7 +367,11 @@ mod tests {
         let (_dir, home, _) = launcher();
         std::fs::create_dir_all(home.game().join("config")).unwrap();
         std::fs::write(home.game().join("config/mcfriend.json"), "{\"hearingRange\": 9.5, \"provider\": \"ollama\"}").unwrap();
-        write_config(&home.game()).unwrap();
+        write_config(&home.game(), |config| config["provider"] = json!("helper")).unwrap();
+        assert_eq!(character(&home), "curious");
+        set_character(&home, "grumpy").unwrap();
+        assert_eq!(character(&home), "grumpy");
+        assert!(set_character(&home, "dragon").is_err());
         let config: Value = serde_json::from_slice(&std::fs::read(home.game().join("config/mcfriend.json")).unwrap()).unwrap();
         assert_eq!((&config["hearingRange"], &config["provider"]), (&json!(9.5), &json!("helper")));
     }

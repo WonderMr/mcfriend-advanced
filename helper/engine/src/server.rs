@@ -39,6 +39,13 @@ pub async fn serve(engine: Arc<Engine>, leave: impl std::future::Future<Output =
     outcome
 }
 
+/// Somebody answers at the address in the note. A note left by a crash leads nowhere.
+pub fn is_open(home: &Home) -> bool {
+    let port = std::fs::read(home.door()).ok().and_then(|text| serde_json::from_slice::<Value>(&text).ok()).and_then(|note| note["port"].as_u64());
+    port.and_then(|port| u16::try_from(port).ok())
+        .is_some_and(|port| std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), std::time::Duration::from_secs(2)).is_ok())
+}
+
 /// For a program that ends without waiting for [`serve`]: the mod must not look for it at the old address.
 pub fn close_door(home: &Home) {
     let ours = std::fs::read(home.door())

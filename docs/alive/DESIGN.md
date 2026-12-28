@@ -30,6 +30,7 @@ what is already written.
 | `Habits` | what he does at the same time of day on three days or more | a sliding window of days |
 | `Bond`, `Mood` | what a player is to him; how he feels now | a bond does not weaken with absence; a mood fades in minutes |
 | `Initiative` | whether to speak first; silence is the usual answer | |
+| `Temper` | his character: words, pauses, usual mood, favourite wishes | chosen in the program or with `/borya-character`; it outlives `/borya-memory erase` |
 
 "Yesterday" works in both senses: the last Minecraft day and the last evening a person really played.
 
@@ -59,6 +60,11 @@ supposed never mix; plans compared with facts at the end; a role as fixed text p
 and a throat 1.26 times smaller, so pitch and formants rise together. A mood only bends that voice: higher or lower, faster
 or slower, with a purr at 25 Hz, a trill or a growl. The voice does not imitate a person or a film character.
 
+**Four characters, one role.** `Temper` changes one line of the role, the cat's own short phrases, the shortest pause between
+two remarks (4 to 10 minutes), the mood he comes back to and the wishes that come to him more often. Everything that protects a
+child is outside of it, and a test compares the roles of all four without that line. The program writes the character into
+`mcfriend.json`; a cat that got his own with the command keeps it in his memory file.
+
 **The helper's door.** It listens on 127.0.0.1 on a random port and wants the token from `running.json`, which only the
 user's account can read. Requests with an `Origin` header are refused, so a web page cannot open the microphone. It leaves
 by itself when no window is open and no game has asked for 150 seconds.
@@ -79,7 +85,15 @@ cd tools/alive-tests && ../../loaders/fabric-1.21.1/gradlew -p . exam -Phome=HEL
 cd loaders/fabric-1.21.1 && ./gradlew runClient -PaliveAcceptance
 ```
 
-`.github/workflows/borya-app.yml` builds both systems and publishes nothing.
+`.github/workflows/borya-app.yml` builds both systems, installs each package on a clean runner with the scripts from `install/`,
+and publishes nothing.
+
+`borya --install` is the setup without a window for `install/mac.sh`, `install/windows.ps1` and an AI agent that follows
+[INSTALL-WITH-AI.md](../../INSTALL-WITH-AI.md). It cannot switch on a cloud provider. At the end the cat says a phrase, hears it
+himself and answers a question, so the last line `done` means that the models really work on this computer.
+
+On Windows the program lies in `%LOCALAPPDATA%\Borya` and its data in `%LOCALAPPDATA%\Borya data`: the uninstaller calls
+`borya --remove`, which removes the whole data folder.
 
 Useful switches of the game: `-Dborya.home=…` points it to another folder of the helper, `-Dmcfriend.devTraces=true` brings
 back the detailed files about the player and the cat, `-Dmcfriend.devPanels=true` opens the developers' web pages, two of which

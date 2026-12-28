@@ -3,7 +3,7 @@
 > **This is an unofficial fork with a living Borya:** he talks aloud, hears you, remembers yesterday and plans his day, and a
 > program for Mac and Windows sets everything up. Free, without advertising. The mod and the cat were created by
 > [DoNila](https://t.me/mcfriend_borya), who has not reviewed this version. **[Install and privacy](docs/alive/README.md)** ·
-> [how it works](docs/alive/DESIGN.md). Below is the description of mcfriend-advanced, which this fork is built on.
+> [install with your AI agent](INSTALL-WITH-AI.md) · [how it works](docs/alive/DESIGN.md). Below is the description of mcfriend-advanced, which this fork is built on.
 
 # mcfriend-advanced
 

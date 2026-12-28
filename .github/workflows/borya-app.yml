@@ -1,15 +1,16 @@
 name: borya-app
 
 # The program next to the game: ears, voice, brain and setup.
-# Builds unsigned packages for Mac and Windows as artifacts. Publishes nothing.
+# Builds unsigned packages for Mac and Windows, installs each one with the script that people use, and lets the cat speak,
+# hear himself and answer. Keeps the packages as artifacts. Publishes nothing.
 
 on:
   workflow_dispatch:
   push:
     branches: [main, alive]
-    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
+    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
   pull_request:
-    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
+    paths: ["helper/**", "common/src/main/java/net/donila/friend/alive/**", "install/**", "tools/alive-tests/**", ".github/workflows/borya-app.yml"]
 
 concurrency:
   group: borya-app-${{ github.ref }}
@@ -37,8 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: Mac, runner: macos-14, bundles: "app,dmg" }
-          - { system: Windows, runner: windows-latest, bundles: nsis }
+          - { system: Mac, runner: macos-15, bundles: "app,dmg", made: "dmg/*.dmg", package: Borya-Mac.dmg }
+          - { system: Windows, runner: windows-latest, bundles: nsis, made: "nsis/*.exe", package: Borya-Windows.exe }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -60,11 +61,60 @@ jobs:
       - name: Pack
         run: sh app/build.sh --bundles ${{ matrix.bundles }}
         working-directory: helper
+      - name: Name the package and count its checksum
+        run: |
+          mkdir package
+          cp helper/target/release/bundle/${{ matrix.made }} package/${{ matrix.package }}
+          cd package && shasum -a 256 ${{ matrix.package }} | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Borya-${{ matrix.system }}
           retention-days: 14
           if-no-files-found: error
-          path: |
-            helper/target/release/bundle/dmg/*.dmg
-            helper/target/release/bundle/nsis/*.exe
+          path: package/*
+
+      # A computer where the launcher was opened once and nothing else.
+      - name: Install on a clean Mac
+        if: matrix.system == 'Mac'
+        run: |
+          minecraft="$HOME/Library/Application Support/minecraft"
+          mkdir -p "$minecraft"
+          echo '{"profiles": {"mine": {"name": "Mine"}}, "version": 3}' > "$minecraft/launcher_profiles.json"
+          BORYA_FROM=package sh install/mac.sh --player under13 --character quiet
+          grep -q '"borya"' "$minecraft/launcher_profiles.json"
+          grep -q '"character":"quiet"' "$HOME/Library/Application Support/Borya/game/config/mcfriend.json"
+          BORYA_FROM=package sh install/mac.sh --brain without | grep "to download: 0 MB"
+          grep -q '"character":"quiet"' "$HOME/Library/Application Support/Borya/game/config/mcfriend.json"
+          mkdir -p "$HOME/Library/Application Support/Borya/game/saves/World"
+          /Applications/Borya.app/Contents/MacOS/borya --remove
+          test ! -e "$HOME/Library/Application Support/Borya"
+          test -d "$HOME/Library/Application Support/Borya worlds/World"
+          grep -q '"mine"' "$minecraft/launcher_profiles.json"
+          if grep '"borya"' "$minecraft/launcher_profiles.json"; then exit 1; fi
+      - name: Install on a clean Windows
+        if: matrix.system == 'Windows'
+        # The PowerShell that every Windows has.
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($truth, $what) { if (-not $truth) { throw "not so: $what" } }
+          $minecraft = "$env:APPDATA\.minecraft"
+          $data = "$env:LOCALAPPDATA\Borya data"
+          New-Item -ItemType Directory -Force $minecraft | Out-Null
+          Set-Content "$minecraft\launcher_profiles.json" '{"profiles": {"mine": {"name": "Mine"}}, "version": 3}' -Encoding ascii
+          powershell -NoProfile -ExecutionPolicy Bypass -File install\windows.ps1 -From package -Player under13 -Character quiet
+          Check ($LASTEXITCODE -eq 0) 'installed'
+          Check ((Get-Content "$minecraft\launcher_profiles.json" -Raw) -match '"borya"') 'the profile is there'
+          Check ((Get-Content "$data\game\config\mcfriend.json" -Raw) -match '"character":"quiet"') 'the character is there'
+          $again = powershell -NoProfile -ExecutionPolicy Bypass -File install\windows.ps1 -From package -Brain without
+          Check ($LASTEXITCODE -eq 0 -and ($again -match 'to download: 0 MB')) 'the second time downloads nothing'
+          Check ((Get-Content "$data\game\config\mcfriend.json" -Raw) -match '"character":"quiet"') 'the character is kept'
+          New-Item -ItemType Directory -Force "$data\game\saves\World" | Out-Null
+          # The uninstaller continues in a copy of itself, so its own end is not the end of the work.
+          Start-Process "$env:LOCALAPPDATA\Borya\uninstall.exe" '/S' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$env:LOCALAPPDATA\Borya\borya.exe"); $i++) { Start-Sleep 1 }
+          Check (-not (Test-Path "$env:LOCALAPPDATA\Borya\borya.exe")) 'the program is gone'
+          Check (-not (Test-Path $data)) 'the data is gone'
+          Check (Test-Path "$env:LOCALAPPDATA\Borya worlds\World") 'the worlds are kept'
+          $left = Get-Content "$minecraft\launcher_profiles.json" -Raw
+          Check (($left -match '"mine"') -and ($left -notmatch '"borya"')) 'only the profile of Borya is gone'

@@ -105,6 +105,9 @@ public final class AliveAcceptance implements ClientModInitializer {
         new Step("a roof of planks is", game -> server(game, cat -> cover(cat, Blocks.OAK_PLANKS, Blocks.OAK_PLANKS)), game ->
             onServer(game, cat -> cat.alive().memory().now().place().traits().contains("roof")), 60),
         new Step("down again", game -> server(game, AliveAcceptance::uncover), game -> true, 20),
+        command("borya-character", "Боря сейчас: любопытный"),
+        command("borya-character grumpy", "Теперь Боря такой: ворчун."),
+        ask("Боря, сколько у меня овец?", "Хм. Вот этого я не знаю."),
         new Step("walk away", game -> server(game, this::walkAway), game -> true, 260),
         ask("Боря, откуда ты пришёл?", "Пришёл с ", "Был там: "),
         shot("day-one"),
@@ -115,6 +118,7 @@ public final class AliveAcceptance implements ClientModInitializer {
         }, game -> game.level == null && game.screen instanceof TitleScreen, 1200),
         new Step("come back", game -> game.createWorldOpenFlows().openWorld(WORLD, () -> game.setScreen(new TitleScreen())), this::inWorldWithCat, 4000),
         new Step("wait for him to wake up", game -> { }, game -> true, 60),
+        command("borya-character", "Боря сейчас: ворчун"),
         ask("Боря, что мы делали вчера?", "Вчера я "),
         ask("Боря, что ты помнишь обо мне?", "подсолнухи", "подарок"),
         shot("day-two")
@@ -139,6 +143,13 @@ public final class AliveAcceptance implements ClientModInitializer {
             if (reply == null) return false;
             heard = reply;
             return java.util.Arrays.stream(expected).allMatch(part -> java.util.Arrays.stream(part.split("\\|")).anyMatch(reply::contains));
+        }, ANSWER_WITHIN);
+    }
+
+    private Step command(String line, String expected) {
+        return new Step("/" + line, game -> game.getConnection().sendCommand(line), game -> {
+            heard = chat(game).stream().findFirst().map(shown -> shown.content().getString()).orElse("");
+            return heard.contains(expected);
         }, ANSWER_WITHIN);
     }
 

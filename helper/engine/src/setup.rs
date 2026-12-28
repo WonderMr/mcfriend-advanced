@@ -53,6 +53,7 @@ pub enum Step {
 pub struct Work<'a> {
     pub home: &'a Home,
     pub settings: &'a Settings,
+    pub character: &'a str,
     pub minecraft: &'a Path,
     pub the_mod: &'a Path,
     pub memory: u64,
@@ -84,7 +85,7 @@ pub async fn set_up(work: Work<'_>) -> Result<(), String> {
         return Err("stopped".into());
     }
     report(Step::Minecraft);
-    minecraft::install(home, work.minecraft, work.the_mod, work.memory, &Progress { report: &|_| {}, stop }).await?;
+    minecraft::install(home, work.minecraft, work.the_mod, work.character, work.memory, &Progress { report: &|_| {}, stop }).await?;
     report(Step::Done);
     Ok(())
 }
@@ -137,6 +138,7 @@ mod tests {
         let outcome = set_up(Work {
             home: &home,
             settings: &Settings::default(),
+            character: "curious",
             minecraft: &dir.path().join("minecraft"),
             the_mod: Path::new("borya.jar"),
             memory: 0,

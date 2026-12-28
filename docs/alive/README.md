@@ -12,12 +12,16 @@ finds things to do on his own, and knows when to keep quiet.
 
 ## Install
 
-You need a Mac with an Apple processor or a Windows computer, a bought copy of Minecraft: Java Edition, its official
+**With your AI agent.** Give Claude Code, Codex, Cursor or another agent that can run commands this line:
+
+> Install Borya the cat for Minecraft for me, following https://github.com/WonderMr/mcfriend-advanced/blob/alive/INSTALL-WITH-AI.md
+
+**By hand.** You need a Mac with an Apple processor or a Windows computer, a bought copy of Minecraft: Java Edition, its official
 launcher (opened at least once) and five minutes of an adult.
 
 1. **Mac.** Open `Borya.dmg`, drag the program to Applications and open it from there.
    **Windows.** Run the `Borya` installer. It does not need administrator rights.
-2. Say how old the player is and choose how Borya will think. The program checks whether the computer can run a model and
+2. Say how old the player is, choose what Borya is like and how he will think. The program checks whether the computer can run a model and
    tells you how much it will download.
 3. Listen to Borya and check the microphone.
 4. Open the Minecraft launcher, choose the profile "Боря" to the left of Play, and create a world. The cat comes by himself.
@@ -35,6 +39,20 @@ Worlds are kept unless you say otherwise.
 **The warning you will see.** While the program is not signed, a Mac says it cannot check the developer, and Windows
 SmartScreen shows "Windows protected your PC". That is how the systems treat any program without a paid signature. Take the
 program only from the page of this project.
+
+## What Borya is like
+
+His voice is always the same. His words, his usual mood, his wishes for the day and how often he speaks first are different.
+
+| Character | What he is like |
+|---|---|
+| Curious, the default | looks at everything, is kind, grumbles at times |
+| Playful | jokes, runs around, speaks first more often |
+| Quiet | speaks little, loves fire and stars, purrs easily |
+| Grumpy | grumbles at rain and wet paws, but never at you |
+
+You can change it in the program or in the game: `/borya-character playful` changes the cat next to you, and only him. The rules
+that protect a child and the offer of a break are the same for every character.
 
 ## How Borya thinks
 

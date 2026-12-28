@@ -1,8 +1,11 @@
 //! Sets Borya up in Minecraft and stays next to the game as his ears, voice and brain.
 //!
 //! With a window it is the installer and the adult's settings. The mod starts it with `--background`, without a window,
-//! and it leaves by itself when the game is gone. `--remove` undoes everything; the Windows uninstaller calls it.
+//! and it leaves by itself when the game is gone. `--install` sets everything up without a window, see [`unattended`].
+//! `--remove` undoes everything; the Windows uninstaller calls it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod unattended;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -47,6 +50,7 @@ struct Computer {
     launcher: Launcher,
     installed: bool,
     settings: Settings,
+    character: String,
     models: Vec<Model>,
     /// The local model to advise, when this computer can run it.
     advised: Option<&'static str>,
@@ -65,6 +69,7 @@ fn look(app: State<'_, App>) -> Computer {
         launcher: minecraft::folder().map_or(Launcher::NeverOpened, |folder| minecraft::look(&folder)),
         installed: Installed::load(home).launcher.is_some(),
         settings: app.engine.settings(),
+        character: minecraft::character(home),
         models: catalog::LOCAL_MODELS.iter().filter(|_| can_run)
             .map(|item| Model { name: item.name, bytes: item.bytes, fits: catalog::fits(item, memory) }).collect(),
         advised: (can_run && catalog::fits(&catalog::ADVISED, memory)).then_some(catalog::ADVISED.name),
@@ -84,7 +89,7 @@ fn check(app: State<'_, App>, settings: Settings) -> Result<Check, String> {
 }
 
 #[tauri::command]
-async fn set_up(handle: AppHandle, app: State<'_, App>, settings: Settings) -> Result<(), String> {
+async fn set_up(handle: AppHandle, app: State<'_, App>, settings: Settings, character: String) -> Result<(), String> {
     let _busy = app.busy.try_lock().map_err(|_| "busy")?;
     app.stop.store(false, Ordering::Relaxed);
     let home = app.engine.home();
@@ -94,8 +99,9 @@ async fn set_up(handle: AppHandle, app: State<'_, App>, settings: Settings) -> R
     setup::set_up(Work {
         home,
         settings: &settings,
+        character: &character,
         minecraft: &minecraft::folder().ok_or("no home folder")?,
-        the_mod: &the_mod(&handle)?,
+        the_mod: &the_mod(handle.package_info())?,
         memory: computer::memory(),
         report: &report,
         stop: &app.stop,
@@ -105,6 +111,11 @@ async fn set_up(handle: AppHandle, app: State<'_, App>, settings: Settings) -> R
     app.engine.choose(settings).await?;
     app.engine.warm_up().await;
     Ok(())
+}
+
+#[tauri::command]
+fn set_character(app: State<'_, App>, id: String) -> Result<(), String> {
+    minecraft::set_character(app.engine.home(), &id)
 }
 
 #[tauri::command]
@@ -195,8 +206,8 @@ fn remember_program(home: &Home) -> Result<(), String> {
     installed.save(home)
 }
 
-fn the_mod(handle: &AppHandle) -> Result<PathBuf, String> {
-    Ok(handle.path().resource_dir().map_err(|e| e.to_string())?.join("borya.jar"))
+fn the_mod(program: &tauri::PackageInfo) -> Result<PathBuf, String> {
+    Ok(tauri::utils::platform::resource_dir(program, &tauri::Env::default()).map_err(|e| e.to_string())?.join("borya.jar"))
 }
 
 fn wav(rate: i32, samples: &[f32]) -> Vec<u8> {
@@ -274,14 +285,35 @@ fn remove_and_leave(home: &Home) -> ! {
     std::process::exit(1)
 }
 
+fn install_and_leave(home: Home, program_info: &tauri::PackageInfo, args: &[String]) -> ! {
+    let outcome = match program().filter(|path| !is_temporary(path)) {
+        None => Err("put Borya into the Applications folder first".into()),
+        Some(_) => the_mod(program_info).and_then(|the_mod| tauri::async_runtime::block_on(unattended::install(home, &the_mod, args))),
+    };
+    match &outcome {
+        Ok(()) => println!("done"),
+        // Both streams: a script may read only one of them.
+        Err(e) => {
+            println!("failed: {e}");
+            eprintln!("failed: {e}");
+        }
+    }
+    std::process::exit(i32::from(outcome.is_err()))
+}
+
 fn main() {
-    let asked = |what: &str| std::env::args().any(|arg| arg == what);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let asked = |what: &str| args.iter().any(|arg| arg == what);
     let home = Home::find().unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(1)
     });
     if asked("--remove") {
         remove_and_leave(&home);
+    }
+    let context = tauri::generate_context!();
+    if args.first().is_some_and(|arg| arg == "--install") {
+        install_and_leave(home, context.package_info(), &args[1..]);
     }
     #[cfg(target_os = "macos")]
     stay_awake();
@@ -297,7 +329,7 @@ fn main() {
         }))
         .manage(app)
         .invoke_handler(tauri::generate_handler![
-            look, check, set_up, pause, save_key, has_key, hear_start, hear_stop, say, try_brain, remove, show_program, leave
+            look, check, set_up, set_character, pause, save_key, has_key, hear_start, hear_stop, say, try_brain, remove, show_program, leave
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]
@@ -310,7 +342,7 @@ fn main() {
             start(app.handle(), engine);
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the window system is not available")
         .run(|handle, event| match event {
             // The last window is closed. A game may still need his voice.
@@ -335,7 +367,7 @@ fn start(handle: &AppHandle, engine: Arc<Engine>) {
     let home = engine.home();
     let set_up = Installed::load(home).launcher.is_some();
     if set_up {
-        if let Err(e) = remember_program(home).and_then(|()| minecraft::renew(home, &the_mod(handle)?)) {
+        if let Err(e) = remember_program(home).and_then(|()| minecraft::renew(home, &the_mod(handle.package_info())?)) {
             // A running game holds its files; the next start brings the new mod.
             eprintln!("{e}");
         }
