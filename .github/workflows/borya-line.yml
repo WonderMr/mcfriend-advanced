@@ -1,0 +1,55 @@
+name: borya-line
+
+# What an AI agent does after the one line that people give it: runs the commands of INSTALL-WITH-AI.md as they are written.
+# The script comes from the branch alive, the program from the latest release, the models from their own places.
+# Nothing is built or published here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [alive]
+    paths: ["INSTALL-WITH-AI.md", "install/**", ".github/workflows/borya-line.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: The line on a clean Mac
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Do what the guide says
+        run: |
+          minecraft="$HOME/Library/Application Support/minecraft"
+          mkdir -p "$minecraft"
+          echo '{"profiles": {}, "version": 3}' > "$minecraft/launcher_profiles.json"
+          awk '/^```sh$/ {on=1; next} /^```$/ {on=0} on' INSTALL-WITH-AI.md > "$RUNNER_TEMP/line.sh"
+          cat "$RUNNER_TEMP/line.sh"
+          test -s "$RUNNER_TEMP/line.sh"
+          sh "$RUNNER_TEMP/line.sh" | tee "$RUNNER_TEMP/line.log"
+          test "$(tail -1 "$RUNNER_TEMP/line.log")" = done
+          grep -q '"borya"' "$minecraft/launcher_profiles.json"
+
+  windows:
+    name: The line on a clean Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Do what the guide says
+        # The PowerShell that every Windows has.
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $minecraft = "$env:APPDATA\.minecraft"
+          New-Item -ItemType Directory -Force $minecraft | Out-Null
+          Set-Content "$minecraft\launcher_profiles.json" '{"profiles": {}, "version": 3}' -Encoding ascii
+          $guide = Get-Content INSTALL-WITH-AI.md -Raw -Encoding UTF8
+          $block = [regex]::Match($guide, '(?s)```powershell\r?\n(.*?)```')
+          if (-not $block.Success) { throw 'no commands for Windows in the guide' }
+          $line = "$env:RUNNER_TEMP\line.ps1"
+          Set-Content $line $block.Groups[1].Value -Encoding ascii
+          Get-Content $line
+          powershell -NoProfile -ExecutionPolicy Bypass -File $line | Tee-Object -Variable said
+          if (@($said)[-1] -ne 'done') { throw 'the last line is not "done"' }
+          if ((Get-Content "$minecraft\launcher_profiles.json" -Raw) -notmatch '"borya"') { throw 'no profile in the launcher' }
