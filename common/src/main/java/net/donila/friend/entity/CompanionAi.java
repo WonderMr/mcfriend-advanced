@@ -34,7 +34,9 @@ public final class CompanionAi extends SavedData {
             CompanionAi data = storage.get(FACTORY, NAME);
             if (data == null) {
                 data = new CompanionAi();
-                data.enabled = (Appearance.legacySave(server) || level.getGameTime() > 0) && Settings.get().enabled;
+                // Whoever chose a model in the installer has already decided for the new worlds too.
+                boolean decided = Appearance.legacySave(server) || level.getGameTime() > 0 || Settings.get().throughHelper();
+                data.enabled = decided && Settings.get().enabled;
                 data.setDirty();
                 storage.set(NAME, data);
             }

@@ -277,6 +277,10 @@ public final class ModSettingsScreen extends Screen {
     }
 
     private void initAi() {
+        if (AiSettings.throughHelper()) {
+            initHelper();
+            return;
+        }
         AiProvider shown = AiSettings.displayed();
         boolean urlEdit = shown != null && shown.editsUrl();
         boolean urlFixed = shown != null && !urlEdit && shown.fixedUrl() != null;
@@ -291,14 +295,7 @@ public final class ModSettingsScreen extends Screen {
             rebuildWidgets();
         }, x, y, w);
         y += row;
-        addPress(line("mcfriend.settings.ai.enabled", aiEnabled()), button -> {
-            boolean next = !aiEnabled();
-            var server = this.minecraft.getSingleplayerServer();
-            if (server == null) AiSettings.toggleEnabled();
-            else server.execute(() -> net.donila.friend.entity.CompanionAi.setEnabled(server, next));
-            button.setMessage(line("mcfriend.settings.ai.enabled", next));
-            refreshStatus();
-        }, x, y, w);
+        addEnabled(x, y, w);
         y += row;
         int labelW = labelWidth("mcfriend.settings.ai.model", "mcfriend.settings.ai.url", "mcfriend.settings.ai.key");
         int boxX = x + labelW;
@@ -354,6 +351,26 @@ public final class ModSettingsScreen extends Screen {
         statusY = y + 24;
         refreshStatus();
         nav(true, onboarding, false);
+    }
+
+    /** The adult has chosen the model in the helper program: here it can only be switched off. */
+    private void initHelper() {
+        place(row + 40, true);
+        addEnabled(innerX(), contentY, innerW());
+        statusY = contentY + row + 4;
+        refreshStatus();
+        nav(true, onboarding, false);
+    }
+
+    private void addEnabled(int x, int y, int w) {
+        addPress(line("mcfriend.settings.ai.enabled", aiEnabled()), button -> {
+            boolean next = !aiEnabled();
+            var server = this.minecraft.getSingleplayerServer();
+            if (server == null) AiSettings.toggleEnabled();
+            else server.execute(() -> net.donila.friend.entity.CompanionAi.setEnabled(server, next));
+            button.setMessage(line("mcfriend.settings.ai.enabled", next));
+            refreshStatus();
+        }, x, y, w);
     }
 
     private void place(int body, boolean footer) {

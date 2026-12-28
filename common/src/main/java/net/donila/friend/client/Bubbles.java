@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.donila.friend.talk.Bubble;
-import net.donila.friend.talk.Sounds;
 import net.donila.friend.talk.Speaks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -81,7 +80,7 @@ public final class Bubbles {
                     int number = cloud.number();
                     Integer was = WILL_SAY.put(nearby.getId(), number);
                     if (was != null && was != number && cloud.visibleTo(game.player) && (!cloud.textForClient().isEmpty() || "мурчит".equals(cloud.mood()))) {
-                        Sounds.meow(nearby, cloud.mood());
+                        BoryaVoice.speak(nearby, cloud.textForClient(), cloud.mood());
                     }
                 }
             }

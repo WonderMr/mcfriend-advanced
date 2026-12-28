@@ -1,0 +1,136 @@
+package net.donila.friend.client;
+
+import java.util.concurrent.CompletableFuture;
+import net.donila.friend.McFriend;
+import net.donila.friend.alive.core.Lang;
+import net.donila.friend.helper.HelperLink;
+import net.donila.friend.helper.SpokenWords;
+import net.donila.friend.platform.ClientOnly;
+import net.donila.friend.platform.Platform;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Talking to the cat: hold the key, say it, let go. The microphone is open only while the key is down.
+ *
+ * <p>Also keeps the helper awake while the game runs, and starts it with the game.
+ */
+@ClientOnly
+public final class BoryaEars {
+    private static final int V = 86;
+    private static final int LONGEST_TICKS = 19 * 20;
+    private static final int ASK_OFTEN = 40;
+    private static final int ASK_SELDOM = 600;
+
+    private static KeyMapping key;
+    private static CompletableFuture<Void> opened;
+    private static int heldTicks;
+    private static int ticks;
+    private static boolean started;
+
+    private BoryaEars() {
+    }
+
+    public static void register() {
+        key = Platform.get().client().registerKeyBinding(new KeyMapping("key.mcfriend.talk", V, "category.mcfriend"));
+        Platform.get().client().tickEnd(BoryaEars::tick);
+        Platform.get().client().tickEnd(BoryaVoice::tick);
+        Platform.get().client().playDisconnect((handler, client) -> {
+            cancel();
+            BoryaVoice.hush();
+        });
+    }
+
+    private static void tick(Minecraft game) {
+        keepHelperAwake();
+        if (game.player == null) return;
+        boolean down = key.isDown() && game.screen == null;
+        if (down && opened == null && heldTicks == 0) begin(game);
+        if (down) heldTicks++;
+        if (opened != null) {
+            if (game.screen != null) cancel();
+            else if (!down || heldTicks >= LONGEST_TICKS) finish(game);
+            else tell(game, lang(game).pick("Боря слушает. Отпусти кнопку, когда договоришь",
+                "Borya is listening. Let go of the key when you have finished", "Borya te escucha. Suelta la tecla cuando termines"));
+        }
+        if (!down) heldTicks = 0;
+    }
+
+    private static void keepHelperAwake() {
+        HelperLink helper = HelperLink.here();
+        boolean settled = helper.health().ears() && helper.health().voice();
+        if (ticks++ % (settled ? ASK_SELDOM : ASK_OFTEN) != 0) return;
+        if (!started) {
+            started = true;
+            // Only one that is not there yet; a running one keeps running.
+            helper.refresh().thenAccept(now -> {
+                if (helper.door() == null && helper.start()) McFriend.LOGGER.info("Боря: запускаю помощника");
+            });
+        } else {
+            helper.refresh();
+        }
+    }
+
+    private static void begin(Minecraft game) {
+        HelperLink helper = HelperLink.here();
+        Lang lang = lang(game);
+        if (helper.door() == null) {
+            tell(game, lang.pick("Чтобы говорить голосом, нужен помощник «Боря». Пока можно писать в чат: Боря, привет",
+                "To talk aloud you need the Borya helper. For now write in the chat: Borya, hello",
+                "Para hablar en voz alta necesitas el ayudante Borya. Por ahora escribe en el chat: Borya, hola"));
+            return;
+        }
+        if (!helper.health().ears()) {
+            helper.refresh();
+            tell(game, lang.pick("Боря ещё просыпается, попробуй через полминуты", "Borya is still waking up, try again in half a minute",
+                "Borya todavía se está despertando, prueba en medio minuto"));
+            return;
+        }
+        BoryaVoice.hush();
+        opened = helper.listen();
+    }
+
+    private static void finish(Minecraft game) {
+        CompletableFuture<Void> was = opened;
+        opened = null;
+        // The key may be released before the microphone has opened.
+        was.thenCompose(open -> HelperLink.here().heard()).whenComplete((heard, failure) -> game.execute(() -> {
+            if (game.player == null) return;
+            Lang lang = lang(game);
+            if (failure != null || heard.problem() != null) {
+                tell(game, problem(failure != null ? "no_microphone" : heard.problem(), lang));
+                return;
+            }
+            String text = heard.text().length() > SpokenWords.LONGEST ? heard.text().substring(0, SpokenWords.LONGEST) : heard.text();
+            game.gui.getChat().addMessage(Component.literal(lang.pick("Ты: ", "You: ", "Tú: ") + text).withStyle(ChatFormatting.GRAY));
+            Platform.get().sendToServer(new SpokenWords(text));
+        }));
+    }
+
+    private static void cancel() {
+        if (opened == null) return;
+        opened.thenCompose(open -> HelperLink.here().forget());
+        opened = null;
+    }
+
+    private static String problem(String what, Lang lang) {
+        return switch (what) {
+            case "not_allowed" -> lang.pick("Микрофон закрыт. Попроси взрослого разрешить его программе «Боря» в настройках компьютера",
+                "The microphone is closed. Ask an adult to allow it for Borya in the computer's settings",
+                "El micrófono está cerrado. Pide a un adulto que lo permita para Borya en los ajustes del ordenador");
+            case "no_microphone" -> lang.pick("Не нашёл микрофон", "No microphone found", "No encuentro el micrófono");
+            case "too_short" -> lang.pick("Держи кнопку, пока говоришь", "Hold the key while you talk", "Mantén la tecla mientras hablas");
+            default -> lang.pick("Не расслышал, скажи ещё раз", "I did not catch that, say it again", "No te he oído, repítelo");
+        };
+    }
+
+    private static Lang lang(Minecraft game) {
+        return Lang.of(game.getLanguageManager().getSelected());
+    }
+
+    private static void tell(Minecraft game, String text) {
+        if (game.player != null) game.player.displayClientMessage(Component.literal(text), true);
+    }
+}

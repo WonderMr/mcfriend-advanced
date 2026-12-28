@@ -1,5 +1,6 @@
 package net.donila.friend.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -7,10 +8,12 @@ import net.donila.friend.alive.core.Event;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.CompanionAi;
 import net.donila.friend.entity.ModEntities;
+import net.donila.friend.helper.HelperLink;
 import net.donila.friend.settings.Onboarding;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.GuiMessage;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -46,9 +49,38 @@ public final class AliveAcceptance implements ClientModInitializer {
     }
 
     private final long started = System.nanoTime();
-    private final List<Step> steps = List.of(
-        new Step("create the world", this::createWorld, this::inWorldWithCat, 4000),
-        new Step("settle", game -> server(game, this::settle), game -> true, 200),
+    private int at = -1;
+    private int ticks;
+    private volatile String heard = "";
+    private final boolean aloud = System.getProperty("borya.home") != null;
+    private final Step world = new Step("create the world", this::createWorld, this::inWorldWithCat, 4000);
+    private final Step settle = new Step("settle", game -> server(game, this::settle), game -> true, 200);
+    /** With the helper: he speaks aloud, hears the key of the microphone, and a model thinks for him. */
+    private final List<Step> conversation = List.of(
+        world, settle,
+        new Step("the helper is awake", game -> { }, game -> HelperLink.here().health().equals(new HelperLink.Health(true, true, true)), 2400),
+        ask("Боря, где мы?", "Мы "),
+        new Step("he says it aloud", game -> { }, game -> BoryaVoice.speaking(), 200),
+        new Step("he finishes", game -> { }, game -> !BoryaVoice.speaking(), 400),
+        new Step("hold the key and speak", game -> {
+            heard = "";
+            hold(true);
+        }, game -> ticks > 30, 60),
+        // One step, because the answer may be there in the same tick as the words.
+        new Step("let the key go, be heard and get an answer aloud", game -> hold(false), game -> {
+            String said = chat(game).stream().map(line -> line.content().getString()).filter(line -> line.startsWith("Ты: ")).findFirst().orElse("");
+            heard = said + " -> " + lastReply(game);
+            return said.contains("планы") && heard.contains("-> Сегодня хочу ") && BoryaVoice.speaking();
+        }, 300),
+        shot("aloud"),
+        new Step("the model answers aloud too", game -> game.getConnection().sendChat("Боря, расскажи, что ты думаешь о криперах"), game -> {
+            String reply = lastReply(game);
+            heard = reply + " (model allowed: " + CompanionAi.enabled(game.getSingleplayerServer()) + ", helper: " + HelperLink.here().health() + ")";
+            return reply != null && !reply.contains("Не знаю, что на это сказать") && BoryaVoice.speaking();
+        }, 400)
+    );
+    private final List<Step> twoDays = List.of(
+        world, settle,
         ask("Боря, где мы?", "Мы ", "."),
         ask("Боря, какие у тебя планы на день?", "Сегодня хочу "),
         ask("Боря, на что ты смотришь?", "мотрю |просто вдаль"),
@@ -73,15 +105,15 @@ public final class AliveAcceptance implements ClientModInitializer {
         ask("Боря, что ты помнишь обо мне?", "подсолнухи", "подарок"),
         shot("day-two")
     );
-
-    private int at = -1;
-    private int ticks;
-    private volatile String heard = "";
-    private String expects;
+    private final List<Step> steps = aloud ? conversation : twoDays;
 
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private static void hold(boolean down) {
+        KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_V), down);
     }
 
     private Step ask(String question, String... expected) {
@@ -189,7 +221,7 @@ public final class AliveAcceptance implements ClientModInitializer {
     }
 
     private void settle(BoryaEntity cat) {
-        CompanionAi.setEnabled(cat.getServer(), false);
+        if (!aloud) CompanionAi.setEnabled(cat.getServer(), false);
         level(cat).setWeatherParameters(24000, 0, false, false);
         level(cat).setDayTime(1000);
         mowLawn(cat);

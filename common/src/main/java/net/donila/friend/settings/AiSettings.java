@@ -9,6 +9,10 @@ public final class AiSettings {
     private AiSettings() {
     }
 
+    public static boolean throughHelper() {
+        return Settings.get().throughHelper();
+    }
+
     public static String providerId() {
         String id = Settings.get().provider;
         return id == null ? "" : id;
@@ -143,6 +147,7 @@ public final class AiSettings {
 
     public static String status(String url, String model, String apiKey, String temperature, String tokens, String timeout) {
         Settings settings = Settings.get();
+        if (settings.throughHelper()) return settings.enabled ? "mcfriend.settings.ai.helper" : "mcfriend.settings.ai.off";
         return AiChecks.status(settings.provider, settings.enabled, url, model, apiKey, temperature, tokens, timeout);
     }
 

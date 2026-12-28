@@ -9,6 +9,7 @@ import java.util.Set;
 import net.donila.friend.platform.Platform;
 import net.donila.friend.McFriend;
 import net.donila.friend.debug.PathReport;
+import net.donila.friend.alive.core.ChildSafety;
 import net.donila.friend.mind.Mind;
 import net.donila.friend.mind.Prompt;
 import net.donila.friend.mind.Settings;
@@ -239,7 +240,7 @@ public class FriendEntity extends PathfinderMob {
         if (this.pendingAnswer != null) {
             Player recipient = this.level().getPlayerByUUID(this.pendingAnswer.recipient());
             if (recipient != null && recipient.isAlive() && this.distanceTo(recipient) <= Settings.get().hearingRange) {
-                this.speak(recipient, this.pendingAnswer.text());
+                if (ChildSafety.check(this.pendingAnswer.text()).ok()) this.speak(recipient, this.pendingAnswer.text());
                 this.pendingAnswer = null;
             } else if (this.tickCount >= this.answerExpires) {
                 this.pendingAnswer = null;

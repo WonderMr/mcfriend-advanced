@@ -76,6 +76,7 @@ public class McFriendClient {
         WheelScreen.key = openWheel;
         ClientCheck.register();
         openMark = Platform.get().client().registerKeyBinding(new KeyMapping("key.mcfriend.mark", Type.KEYSYM, 66, "category.mcfriend"));
+        BoryaEars.register();
         BoryaWindowClient.register();
         net.donila.friend.skills.HomeSkillNetwork.registerClient();
         net.donila.friend.skills.FriendshipNetwork.registerClient();

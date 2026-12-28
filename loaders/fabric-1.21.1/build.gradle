@@ -127,6 +127,7 @@ if (aliveAcceptance) {
     sourceSets.main.java.srcDir '../../tools/ci/alive/fabric'
     loom.runs.named('client') {
         runDir 'run/alive'
+        providers.gradleProperty('boryaHome').map { vmArg "-Dborya.home=$it" }.getOrNull()
     }
 }
 

@@ -11,7 +11,7 @@ repositories {
 sourceSets {
     main {
         java.srcDirs = ['../../common/src/main/java']
-        java.include 'net/donila/friend/alive/core/**'
+        java.include 'net/donila/friend/alive/core/**', 'net/donila/friend/helper/HelperLink.java'
     }
 }
 

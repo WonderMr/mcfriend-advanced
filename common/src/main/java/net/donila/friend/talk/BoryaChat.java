@@ -16,6 +16,7 @@ import net.donila.friend.alive.core.Persona;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.entity.CompanionAi;
+import net.donila.friend.helper.HelperLink;
 import net.donila.friend.mind.Llm;
 import net.donila.friend.mind.Settings;
 import net.donila.friend.platform.Platform;
@@ -95,7 +96,7 @@ public final class BoryaChat {
             return;
         }
         Memory.Heard kept = memory.hear(who, heard.clean());
-        if (!CompanionAi.enabled(server)) {
+        if (!CompanionAi.enabled(server) || Settings.get().throughHelper() && !HelperLink.here().health().brain()) {
             say(borya, from, Persona.withoutModel(kept, lang));
             return;
         }

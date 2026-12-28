@@ -9,7 +9,6 @@ import net.donila.friend.module.exposure.ExposurePose;
 import net.donila.friend.talk.Bubble;
 import net.donila.friend.talk.CarrySpeech;
 import net.donila.friend.talk.ChatReply;
-import net.donila.friend.talk.Sounds;
 import java.lang.ref.WeakReference;
 import net.donila.friend.talk.Speaks;
 import net.minecraft.Util;
@@ -53,7 +52,7 @@ public final class BubbleHud {
         listener = new WeakReference<>(player);
         carryText = speech.text();
         carryUntil = player.tickCount + Math.max(24, Math.min(240, 10 + Math.round(carryText.length() * 3.2F)));
-        Sounds.meow(player, speech.mood());
+        BoryaVoice.speak(player, speech.text(), speech.mood());
     }
 
     public static void showChatReply(ChatReply reply) {

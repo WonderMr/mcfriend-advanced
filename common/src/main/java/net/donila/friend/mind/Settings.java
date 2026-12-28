@@ -1,5 +1,6 @@
 package net.donila.friend.mind;
 
+import net.donila.friend.helper.HelperLink;
 import net.donila.friend.platform.Platform;
 import net.donila.friend.settings.MindConfigFile;
 import net.donila.friend.settings.MindFiles;
@@ -94,7 +95,18 @@ public class Settings {
         return current;
     }
 
+    /** The answers come through the helper program, which knows what the parent has chosen. */
+    public boolean throughHelper() {
+        return HelperLink.PROVIDER.equals(this.provider);
+    }
+
     public Llm.Settings forRequest() {
+        if (this.throughHelper()) {
+            HelperLink.Door door = HelperLink.here().door();
+            // Port 9 discards everything: the question must not go to an old address of another provider.
+            String to = door == null ? "http://127.0.0.1:9/" : door.url("/v1/chat/completions");
+            return new Llm.Settings(to, "borya", this.temperature, this.maxTokens, this.timeoutSeconds, door == null ? "" : door.token());
+        }
         return new Llm.Settings(this.url, this.model, this.temperature, this.maxTokens, this.timeoutSeconds, this.apiKey);
     }
 
