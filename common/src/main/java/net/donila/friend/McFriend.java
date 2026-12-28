@@ -98,6 +98,12 @@ public class McFriend {
     /** Web pages for the mod's developers. Two of them listen on the whole home network, so they are off unless asked for. */
     public static final boolean DEV_PANELS = Boolean.getBoolean("mcfriend.devPanels");
 
+    /**
+     * Files that follow every step of the player and of the cat, for the mod's developers. Nobody who only plays needs them,
+     * and they are not covered by erasing the cat's memory, so they are off unless asked for.
+     */
+    public static final boolean DEV_TRACES = Boolean.getBoolean("mcfriend.devTraces");
+
     public static void init() {
         init(() -> {});
     }

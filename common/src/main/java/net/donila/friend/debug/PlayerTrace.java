@@ -56,7 +56,7 @@ public final class PlayerTrace {
         Platform.get().events().serverTickEnd(PlayerTrace::tick);
         Platform.get().events().serverStopping(server -> closesAll());
         Platform.get().events().playerJoin((connection, server) -> {
-            if (!WRITER.containsKey(connection.getUUID())) {
+            if (McFriend.DEV_TRACES && !WRITER.containsKey(connection.getUUID())) {
                 began2(connection);
             }
         });

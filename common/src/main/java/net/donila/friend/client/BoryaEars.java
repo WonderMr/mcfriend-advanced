@@ -7,7 +7,6 @@ import net.donila.friend.helper.HelperLink;
 import net.donila.friend.helper.SpokenWords;
 import net.donila.friend.platform.ClientOnly;
 import net.donila.friend.platform.Platform;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -104,7 +103,8 @@ public final class BoryaEars {
                 return;
             }
             String text = heard.text().length() > SpokenWords.LONGEST ? heard.text().substring(0, SpokenWords.LONGEST) : heard.text();
-            game.gui.getChat().addMessage(Component.literal(lang.pick("Ты: ", "You: ", "Tú: ") + text).withStyle(ChatFormatting.GRAY));
+            // Above the hotbar and not in the chat: the game writes every line of the chat into its log file.
+            tell(game, lang.pick("Ты: ", "You: ", "Tú: ") + text);
             Platform.get().sendToServer(new SpokenWords(text));
         }));
     }

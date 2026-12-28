@@ -66,7 +66,7 @@ public final class Talk {
             line.answer = "";
             return line;
         }
-        prompt(who, name, task, own, wait, line.wantsGift, line.id);
+        if (McFriend.DEV_TRACES) prompt(who, name, task, own, wait, line.wantsGift, line.id);
         if (llm) {
             to.sendSystemMessage(Component.literal(PlayerLanguage.tr(to, "[ЛЛМ ещё не подключена — говорю по-тестовому]")).withStyle(ChatFormatting.DARK_GRAY));
         }

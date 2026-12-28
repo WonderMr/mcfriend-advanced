@@ -512,7 +512,7 @@ public final class ActionLog {
     }
 
     private static BufferedWriter writerClient() {
-        if (writerClient == null && !brokeClient) {
+        if (McFriend.DEV_TRACES && writerClient == null && !brokeClient) {
             try {
                 Path folder = Platform.get().gameDir().resolve("mcfriend").resolve("действия").resolve("клиент");
                 Files.createDirectories(folder);
@@ -571,7 +571,7 @@ public final class ActionLog {
     }
 
     private static BufferedWriter writer() {
-        if (writer == null && !broke) {
+        if (McFriend.DEV_TRACES && writer == null && !broke) {
             try {
                 Path folder = Platform.get().gameDir().resolve("mcfriend").resolve("действия");
                 Files.createDirectories(folder);
