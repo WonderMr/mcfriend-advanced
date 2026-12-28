@@ -64,17 +64,15 @@ function who() {
 
 function brain() {
   const names = { "gemma-4-e2b": "gemma", "qwen3.5-2b": "qwen" };
-  const order = pc.models.map(model => model.name);
-  const fits = model => pc.fitting && order.indexOf(model) >= order.indexOf(pc.fitting);
   const local = pc.models.map(model => ({
     id: `local:${model.name}`, title: t(names[model.name]), why: t(`${names[model.name]}_why`), size: size(model.bytes),
-    tag: model.name === pc.fitting, off: fits(model.name) ? null : t("too_small"),
+    tag: model.name === pc.advised, off: model.fits ? null : t("too_small"),
   }));
   const cloud = CLOUDS.map(id => ({ id, title: t(id), why: t(`${id}_why`), off: id === "google" && chosen.player !== "adult" ? t("google_no") : null }));
-  const cards = [...local, { id: "without", title: t("without"), why: t("without_why"), tag: !pc.fitting }];
+  const cards = [...local, { id: "without", title: t("without"), why: t("without_why"), tag: !pc.advised }];
   const now = () => chosen.provider === "local" ? `local:${chosen.local_model}` : chosen.provider;
   if (![...cards, ...cloud].some(card => card.id === now() && !card.off)) {
-    Object.assign(chosen, pc.fitting ? { provider: "local", local_model: pc.fitting } : { provider: "without" });
+    Object.assign(chosen, pc.advised ? { provider: "local", local_model: pc.advised } : { provider: "without" });
   }
   const choose = id => {
     const [provider, model] = id.split(":");
@@ -290,5 +288,5 @@ cat.setAttribute("aria-label", t("hello"));
 document.getElementById("credit").textContent = t("credit");
 pc = await invoke("look");
 chosen = { ...pc.settings };
-if (!pc.installed && pc.fitting) Object.assign(chosen, { provider: "local", local_model: pc.fitting });
+if (!pc.installed && pc.advised) Object.assign(chosen, { provider: "local", local_model: pc.advised });
 if (pc.installed && !pc.must_move) play(); else hello();

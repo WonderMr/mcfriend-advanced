@@ -33,6 +33,7 @@ struct App {
 struct Model {
     name: &'static str,
     bytes: u64,
+    fits: bool,
 }
 
 /// Everything the first page needs to know about this computer.
@@ -47,8 +48,8 @@ struct Computer {
     installed: bool,
     settings: Settings,
     models: Vec<Model>,
-    /// The best local model for this much memory.
-    fitting: Option<&'static str>,
+    /// The local model to advise, when this computer can run it.
+    advised: Option<&'static str>,
 }
 
 #[tauri::command]
@@ -64,8 +65,9 @@ fn look(app: State<'_, App>) -> Computer {
         launcher: minecraft::folder().map_or(Launcher::NeverOpened, |folder| minecraft::look(&folder)),
         installed: Installed::load(home).launcher.is_some(),
         settings: app.engine.settings(),
-        models: catalog::LOCAL_MODELS.iter().filter(|_| can_run).map(|item| Model { name: item.name, bytes: item.bytes }).collect(),
-        fitting: catalog::fitting_model(memory).filter(|_| can_run).map(|item| item.name),
+        models: catalog::LOCAL_MODELS.iter().filter(|_| can_run)
+            .map(|item| Model { name: item.name, bytes: item.bytes, fits: catalog::fits(item, memory) }).collect(),
+        advised: (can_run && catalog::fits(&catalog::ADVISED, memory)).then_some(catalog::ADVISED.name),
     }
 }
 

@@ -68,7 +68,10 @@ pub const QWEN: Item = Item {
     proof: "Qwen3.5-2B-IQ4_XS.gguf",
 };
 
-pub const LOCAL_MODELS: [Item; 2] = [GEMMA, QWEN];
+pub const LOCAL_MODELS: [Item; 2] = [QWEN, GEMMA];
+
+/// The one the cat was examined with. A parent may take another, but it is not put in front of a child unexamined.
+pub const ADVISED: Item = QWEN;
 
 /// llama.cpp for this computer, or nothing when it cannot run here.
 pub const RUNNER: Option<Item> = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
@@ -102,14 +105,10 @@ pub fn local_model(name: &str) -> Option<Item> {
 
 const GIB: u64 = 1 << 30;
 
-/// Minecraft itself needs about 4 GB next to the model, so the bigger one is for 16 GB and more.
-pub fn fitting_model(memory: u64) -> Option<Item> {
+/// Minecraft itself needs about 4 GB next to the model, so the bigger one is for 16 GB and the other for 8 GB.
+pub fn fits(model: &Item, memory: u64) -> bool {
     // A computer sold with 16 GB reports a little less.
-    match memory {
-        m if m >= 15 * GIB => Some(GEMMA),
-        m if m >= 7 * GIB => Some(QWEN),
-        _ => None,
-    }
+    memory >= if model.name == GEMMA.name { 15 * GIB } else { 7 * GIB }
 }
 
 #[cfg(test)]
@@ -127,8 +126,8 @@ mod tests {
 
     #[test]
     fn the_model_fits_the_memory() {
-        assert_eq!(fitting_model(16 * GIB - 300_000_000).unwrap().name, GEMMA.name);
-        assert_eq!(fitting_model(8 * GIB - 200_000_000).unwrap().name, QWEN.name);
-        assert!(fitting_model(4 * GIB).is_none());
+        assert!(fits(&GEMMA, 16 * GIB - 300_000_000));
+        assert!(!fits(&GEMMA, 8 * GIB) && fits(&QWEN, 8 * GIB - 200_000_000));
+        assert!(!fits(&QWEN, 4 * GIB));
     }
 }

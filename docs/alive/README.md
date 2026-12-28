@@ -44,8 +44,8 @@ questions. Where he is, what he sees, what he did and what he plans, the cat ans
 | Choice | Download | Computer memory | Who may use it |
 |---|---|---|---|
 | No model | 0.3 GB (ears and voice) | any | everyone |
-| Qwen3.5 2B on this computer | 1.2 GB more | 8 GB or more | everyone |
-| Gemma 4 E2B on this computer | 2.6 GB more | 16 GB or more | everyone |
+| Qwen3.5 2B on this computer, advised | 1.2 GB more | 8 GB or more | everyone |
+| Gemma 4 E2B on this computer, not tried with Borya yet | 2.6 GB more | 16 GB or more | everyone |
 | OpenAI `gpt-6-luna`, your key | nothing | any | from 13 with a parent's consent; under 13 only with zero data retention turned on in the account |
 | Anthropic `claude-haiku-5-5`, your key | nothing | any | with a parent's consent |
 | Google `gemini-3.5-flash-lite`, your key | nothing | any | adults only |
