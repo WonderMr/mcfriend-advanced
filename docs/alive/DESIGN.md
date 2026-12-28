@@ -1,0 +1,106 @@
+# How the living Borya works
+
+For developers. What it does for a player is in [README.md](README.md).
+
+```
+common/ … /alive/core    memory, plans, mood, child safety      plain Java, no Minecraft, tested on its own
+common/ … /alive         feeds the core with what is true in the game, lets the cat speak first
+common/ … /task/OwnWish  the cat goes and does what he planned
+common/ … /helper        the way to the helper, no Minecraft either
+common/ … /client        the talk key (V) and the voice that comes from the cat
+helper/engine            Rust: ears, voice, brain, downloads, setup of Minecraft, a local HTTP server
+helper/app               Rust and Tauri: the window for the parent; without a window it is the helper beside the game
+```
+
+The living cat works on Minecraft 1.21.1. The setup installs the Fabric build. The older versions of the mod in `versions/`
+do not have him.
+
+## Memory
+
+One rule holds everything together: **the game writes what happened, a model never does.** A model only words an answer from
+what is already written.
+
+| Part | What it keeps | What makes it go away |
+|---|---|---|
+| `Journal` | events with a place, a time, a feeling and a weight | small ones fade in days, important ones stay, a faded day leaves one line |
+| `Trail` | where he was, where he came from, what he was busy with and for how long | the oldest visits go first |
+| `Facts` | what a player said about themself, in their own words, apart from what the cat only supposes | "forget that", `/borya-memory forget` |
+| `Promises` | "tomorrow we will build a house" | after six days it is let go in silence, never counted as broken |
+| `DayPlan` | up to three wishes for the day, chosen in the morning from habits, place and weather | in the evening it is compared with what really happened |
+| `Habits` | what he does at the same time of day on three days or more | a sliding window of days |
+| `Bond`, `Mood` | what a player is to him; how he feels now | a bond does not weaken with absence; a mood fades in minutes |
+| `Initiative` | whether to speak first; silence is the usual answer | |
+
+"Yesterday" works in both senses: the last Minecraft day and the last evening a person really played.
+
+Questions about himself (where are we, what do you see, where did you come from, what are you doing, what did we do yesterday,
+what are your plans, what do you remember about me) are answered by `Answers` from memory, in Russian, English and Spanish. They
+need no model, so they work offline and cannot be made up.
+
+The memory of one cat is one readable JSON file, `<world>/mcfriend-alive/<cat>.json`.
+
+### Taken from Agents-Core
+
+[Agents-Core](https://github.com/IEZhu/Agents) (MIT) gives AI agents roles and memory. No code was copied. These ideas were
+rebuilt for a cat: a journal as the only source of what happened; a store of claims where what was checked and what is
+supposed never mix; plans compared with facts at the end; a role as fixed text placed before the facts.
+
+## Talking
+
+1. The player holds V. The game asks the helper to open the microphone, and to close it when the key is let go.
+2. GigaAM v4 turns the sound into text on this computer. The game shows the text above the hotbar and sends it to the server.
+3. `ChildSafety.hear` removes personal details and catches trouble. `Answers` tries to answer from memory.
+4. Otherwise the question goes to the chosen model with the role and the facts (`Persona`). `ChildSafety.check` reads the
+   answer before the cat says it.
+5. The helper speaks the answer. The sound is placed at the cat in the world.
+
+**One voice.** Supertonic 3 gives a synthetic voice. `speech/cat.rs` turns it into Borya: a fixed blend of two preset styles
+and a throat 1.26 times smaller, so pitch and formants rise together. A mood only bends that voice: higher or lower, faster
+or slower, with a purr at 25 Hz, a trill or a growl. The voice does not imitate a person or a film character.
+
+**The helper's door.** It listens on 127.0.0.1 on a random port and wants the token from `running.json`, which only the
+user's account can read. Requests with an `Origin` header are refused, so a web page cannot open the microphone. It leaves
+by itself when no window is open and no game has asked for 150 seconds.
+
+## Building
+
+```bash
+# the memory core, without Minecraft
+cd tools/alive-tests && ../../loaders/fabric-1.21.1/gradlew -p . test
+# the helper
+cd helper && cargo test
+# the program with the mod inside; needs `cargo install tauri-cli --version 2.13.1`
+helper/app/build.sh --bundles app,dmg     # on a Mac
+helper/app/build.sh --bundles nsis        # on Windows
+# two days with the cat in a real client
+cd loaders/fabric-1.21.1 && ./gradlew runClient -PaliveAcceptance
+```
+
+`.github/workflows/borya-app.yml` builds both systems and publishes nothing.
+
+Useful switches of the game: `-Dborya.home=…` points it to another folder of the helper, `-Dmcfriend.devTraces=true` brings
+back the detailed files about the player and the cat, `-Dmcfriend.devPanels=true` opens the developers' web pages, two of which
+listen on the whole home network.
+
+## What is checked and what is not
+
+As of 28 December 2026.
+
+| | State |
+|---|---|
+| Memory core: 117 tests | pass |
+| Helper: 51 tests | pass |
+| Two days with the cat in a real client, Fabric | pass |
+| Talk with the voice in a real client, a recording instead of a microphone, Qwen3.5 2B | pass |
+| Clean setup on a Mac (Apple silicon) with a stop in the middle, in an empty home folder | pass |
+| The installed profile starts the game, the game starts the helper, the helper leaves after the game | pass, started without the official launcher |
+| Removal with and without keeping the worlds | pass |
+| NeoForge | compiles, not played |
+| Forge | not compiled here |
+| A real microphone and a child's voice | **not checked** |
+| The official launcher itself | **not checked** |
+| Windows: the code compiles for it | nothing was run there, the installer has never been built |
+| Macs with an Intel processor | the program is not built for them |
+| OpenAI, Anthropic and Google with a real key | **not checked**, only against stand-ins with the same protocol |
+| Gemma 4 E2B | **not checked**, only Qwen3.5 2B |
+| Spanish speech | the cat speaks it, but does not understand it by ear: the recogniser knows Russian and English |

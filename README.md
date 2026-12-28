@@ -1,5 +1,10 @@
 **English** | [Русский](README.ru.md) | [Français](README.fr.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [中文](README.zh.md) | [日本語](README.ja.md)
 
+> **This is an unofficial fork with a living Borya:** he talks aloud, hears you, remembers yesterday and plans his day, and a
+> program for Mac and Windows sets everything up. Free, without advertising. The mod and the cat were created by
+> [DoNila](https://t.me/mcfriend_borya), who has not reviewed this version. **[Install and privacy](docs/alive/README.md)** ·
+> [how it works](docs/alive/DESIGN.md). Below is the description of mcfriend-advanced, which this fork is built on.
+
 # mcfriend-advanced
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Sollarix-Software/mcfriend-advanced/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Sollarix-Software/mcfriend-advanced/actions/workflows/ci.yml)

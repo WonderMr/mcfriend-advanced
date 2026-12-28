@@ -1,5 +1,10 @@
 [English](README.md) | **Русский** | [Français](README.fr.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [中文](README.zh.md) | [日本語](README.ja.md)
 
+> **Это неофициальный форк с живым Борей:** он говорит вслух, слышит вас, помнит вчерашний день и строит планы, а всё
+> нужное ставит программа для Mac и Windows. Бесплатно и без рекламы. Мод и кота придумал
+> [DoNila](https://t.me/mcfriend_borya), эту версию он не проверял. **[Установка и приватность](docs/alive/README.ru.md)** ·
+> [как устроено](docs/alive/DESIGN.md) (на английском). Ниже описание mcfriend-advanced, на котором основан форк.
+
 # mcfriend-advanced
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Sollarix-Software/mcfriend-advanced/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Sollarix-Software/mcfriend-advanced/actions/workflows/ci.yml)
