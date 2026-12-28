@@ -33,6 +33,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -99,6 +100,11 @@ public final class AliveAcceptance implements ClientModInitializer {
             cat.alive().memory().journal().has(Event.Kind.GIFT, cat.getServer().getPlayerList().getPlayers().get(0).getStringUUID())), 900),
         new Step("he carries out a wish of his own", game -> server(game, this::plantFlowers), game -> onServer(game, cat ->
             cat.alive().memory().plan().items().stream().anyMatch(item -> item.status() == net.donila.friend.alive.core.DayPlan.Status.DONE)), 6000),
+        new Step("wait under a branch", game -> server(game, cat -> cover(cat, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES)), game -> true, 30),
+        new Step("a branch is not a roof", game -> { }, game -> onServer(game, cat -> !cat.alive().memory().now().place().traits().contains("roof")), 1),
+        new Step("a roof of planks is", game -> server(game, cat -> cover(cat, Blocks.OAK_PLANKS, Blocks.OAK_PLANKS)), game ->
+            onServer(game, cat -> cat.alive().memory().now().place().traits().contains("roof")), 60),
+        new Step("down again", game -> server(game, AliveAcceptance::uncover), game -> true, 20),
         new Step("walk away", game -> server(game, this::walkAway), game -> true, 260),
         ask("Боря, откуда ты пришёл?", "Пришёл с ", "Был там: "),
         shot("day-one"),
@@ -255,6 +261,27 @@ public final class AliveAcceptance implements ClientModInitializer {
         player.teleportTo(level(cat), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
         ItemEntity fish = player.drop(new ItemStack(Items.SALMON), false, true);
         if (fish != null) fish.setThrower(player);
+    }
+
+    /** A platform in the air with this over it; the generated ground is far below, so only the cover decides. */
+    private static void cover(BoryaEntity cat, Block low, Block high) {
+        BlockPos middle = platform(cat);
+        for (BlockPos cell : BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, 5, 6))) {
+            int up = cell.getY() - middle.getY();
+            level(cat).setBlockAndUpdate(cell, (up < 0 ? Blocks.STONE : up == 4 ? low : up == 5 ? high : Blocks.AIR).defaultBlockState());
+        }
+        cat.teleportTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
+    }
+
+    private static void uncover(BoryaEntity cat) {
+        BlockPos middle = platform(cat);
+        for (BlockPos cell : BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, 5, 6))) level(cat).removeBlock(cell, false);
+        BlockPos at = player(cat).blockPosition();
+        cat.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+    }
+
+    private static BlockPos platform(BoryaEntity cat) {
+        return player(cat).blockPosition().atY(200);
     }
 
     /** An open lawn, so that hills and trees of the generated world do not decide the test. */

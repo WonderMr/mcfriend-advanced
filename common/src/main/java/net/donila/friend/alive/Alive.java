@@ -7,7 +7,6 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import net.donila.friend.McFriend;
 import net.donila.friend.alive.core.Event;
 import net.donila.friend.alive.core.Initiative;
@@ -28,13 +27,18 @@ import net.donila.friend.platform.Platform;
 import net.donila.friend.talk.PlayerLanguage;
 import net.donila.friend.task.OwnWish;
 import net.donila.friend.task.Task;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HugeMushroomBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -202,11 +206,26 @@ public final class Alive {
     }
 
     private Place place(ServerLevel level) {
-        List<String> traits = Arrays.stream(Where.word(level, cat.blockPosition()).split(", ")).map(Vocabulary::placeKey)
-            .filter(Objects::nonNull).toList();
+        Where.Place where = Where.takesApart(level, cat.blockPosition());
+        List<String> traits = Arrays.stream(where.word().split(", ")).map(Vocabulary::placeKey)
+            .filter(key -> key != null && (!key.equals("roof") || where.lower() <= 0 && !underTree(level))).toList();
         HomeMemory.Home home = cat.home().home();
         int toHome = home == null || level.dimension() != Level.OVERWORLD ? -1 : (int) Math.hypot(cat.getX() - home.x(), cat.getZ() - home.z());
         return new Place(level.dimension().location().toString(), cat.getBlockX(), cat.getBlockY(), cat.getBlockZ(), traits, toHome);
+    }
+
+    private static final int HIGHEST_ROOF = 64;
+
+    /** The diary calls everything solid overhead a roof: a branch and an overhanging slope too. */
+    private boolean underTree(ServerLevel level) {
+        BlockPos above = cat.blockPosition().above(2);
+        int free = 0;
+        while (free < HIGHEST_ROOF && !level.getBlockState(above.above(free)).blocksMotion()) free++;
+        BlockPos cover = above.above(free);
+        BlockState state = level.getBlockState(cover);
+        return state.getBlock() instanceof LeavesBlock || state.getBlock() instanceof HugeMushroomBlock
+            || state.is(BlockTags.LOGS) && BlockPos.betweenClosedStream(cover.offset(-2, -2, -2), cover.offset(2, 2, 2))
+                .map(level::getBlockState).anyMatch(near -> near.getBlock() instanceof LeavesBlock && !near.getValue(LeavesBlock.PERSISTENT));
     }
 
     /** What his eyes are on: the creature the mod aims them at, or whatever block is in line with them. */
