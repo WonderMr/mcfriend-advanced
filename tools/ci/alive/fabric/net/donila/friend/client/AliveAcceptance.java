@@ -16,9 +16,11 @@ import net.minecraft.client.GuiMessage;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -68,7 +70,8 @@ public final class AliveAcceptance implements ClientModInitializer {
         }, game -> ticks > 30, 60),
         // One step, because the answer may be there in the same tick as the words.
         new Step("let the key go, be heard and get an answer aloud", game -> hold(false), game -> {
-            String said = chat(game).stream().map(line -> line.content().getString()).filter(line -> line.startsWith("Ты: ")).findFirst().orElse("");
+            String said = aboveHotbar(game);
+            if (chat(game).stream().anyMatch(line -> line.content().getString().contains("планы"))) return false;
             heard = said + " -> " + lastReply(game);
             return said.contains("планы") && heard.contains("-> Сегодня хочу ") && BoryaVoice.speaking();
         }, 300),
@@ -137,6 +140,18 @@ public final class AliveAcceptance implements ClientModInitializer {
     private static String lastReply(Minecraft game) {
         return chat(game).stream().map(line -> line.content().getString()).filter(line -> line.startsWith("Боря: ") || line.startsWith("Borya: "))
             .findFirst().map(line -> line.substring(line.indexOf(' ') + 1)).orElse(null);
+    }
+
+    /** What was heard is shown here and never in the chat, which the game writes into its log. */
+    private static String aboveHotbar(Minecraft game) {
+        try {
+            var shown = Gui.class.getDeclaredField("overlayMessageString");
+            shown.setAccessible(true);
+            Component text = (Component) shown.get(game.gui);
+            return text == null ? "" : text.getString();
+        } catch (ReflectiveOperationException changed) {
+            throw new IllegalStateException(changed);
+        }
     }
 
     @SuppressWarnings("unchecked")

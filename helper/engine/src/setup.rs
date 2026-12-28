@@ -90,11 +90,17 @@ pub async fn set_up(work: Work<'_>) -> Result<(), String> {
 }
 
 /// Removes everything that was put on this computer. Gives back where the worlds are now, if they were kept.
-pub fn remove(home: &Home, with_worlds: bool) -> Result<Option<std::path::PathBuf>, String> {
-    // The files go first: if the keychain refuses, the person still sees what is left to do.
+pub fn remove(home: &Home, with_worlds: bool) -> Result<Removed, String> {
     let worlds = minecraft::uninstall(home, with_worlds)?;
-    keys::forget_all()?;
-    Ok(worlds)
+    Ok(Removed { worlds, keys_left: keys::forget_all().is_err() })
+}
+
+#[derive(Debug, Serialize)]
+pub struct Removed {
+    /// Where the worlds were moved to, when they were kept.
+    pub worlds: Option<std::path::PathBuf>,
+    /// The system would not let the keys be deleted, so the person has to look there.
+    pub keys_left: bool,
 }
 
 #[cfg(test)]

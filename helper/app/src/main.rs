@@ -144,18 +144,12 @@ async fn try_brain(app: State<'_, App>, system: String, user: String) -> Result<
     app.engine.think(&Question { system, user, max_tokens: 60 }).await.map_err(|trouble| trouble.to_string())
 }
 
-#[derive(Serialize)]
-struct Removed {
-    worlds: Option<PathBuf>,
-}
-
 #[tauri::command]
-async fn remove(app: State<'_, App>, with_worlds: bool) -> Result<Removed, String> {
+async fn remove(app: State<'_, App>, with_worlds: bool) -> Result<setup::Removed, String> {
     let _busy = app.busy.try_lock().map_err(|_| "busy")?;
     app.engine.rest().await;
     let home = app.engine.home().clone();
-    let worlds = in_background(move || setup::remove(&home, with_worlds)).await?;
-    Ok(Removed { worlds })
+    in_background(move || setup::remove(&home, with_worlds)).await
 }
 
 /// Shows this program in Finder, so that the person can put it into the Trash.
@@ -270,11 +264,12 @@ fn stay_awake() {
 }
 
 fn remove_and_leave(home: &Home) -> ! {
-    let outcome = setup::remove(home, false);
-    if let Err(e) = &outcome {
-        eprintln!("{e}");
+    match setup::remove(home, false) {
+        Ok(removed) if !removed.keys_left => std::process::exit(0),
+        Ok(_) => eprintln!("the system keychain would not let the keys be deleted"),
+        Err(e) => eprintln!("{e}"),
     }
-    std::process::exit(i32::from(outcome.is_err()));
+    std::process::exit(1)
 }
 
 fn main() {

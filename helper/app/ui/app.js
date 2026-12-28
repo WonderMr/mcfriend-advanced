@@ -269,9 +269,10 @@ function remove() {
     wrong.className = "soft";
     wrong.textContent = t("removing");
     try {
-      const { worlds: kept } = await invoke("remove", { withWorlds: worlds.checked });
+      const { worlds: kept, keys_left: keysLeft } = await invoke("remove", { withWorlds: worlds.checked });
       const mac = pc.system === "macos";
-      show(-1, null, h("h1", {}, t("removed")), kept && h("p", {}, t("worlds_kept"), " ", h("b", {}, kept)), h("p", {}, t(mac ? "removed_mac" : "removed_win")),
+      show(-1, null, h("h1", {}, t("removed")), kept && h("p", {}, t("worlds_kept"), " ", h("b", {}, kept)),
+        keysLeft && h("p", {}, t(mac ? "keys_left_mac" : "keys_left")), h("p", {}, t(mac ? "removed_mac" : "removed_win")),
         buttons(mac && button(t("show_it"), () => invoke("show_program")), button(t("quit"), () => invoke("leave"), true)));
     } catch (why) {
       go.disabled = false;
