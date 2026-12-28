@@ -62,8 +62,9 @@ jobs:
         run: |
           curl -fsSL -o packer.zip https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-${{ matrix.packer }}.zip
           echo "${{ matrix.packer_sum }}  packer.zip" | ${{ matrix.sum }} -c -
-          unzip -q packer.zip -d "$HOME/.cargo/bin"
-          chmod +x "$HOME/.cargo/bin/"cargo-tauri*
+          mkdir packer && (cd packer && jar xf ../packer.zip) # Git for Windows has no unzip
+          chmod +x packer/cargo-tauri*
+          mv packer/cargo-tauri* "$HOME/.cargo/bin/"
           cargo tauri --version
       - name: Pack
         run: sh app/build.sh --bundles ${{ matrix.bundles }}
