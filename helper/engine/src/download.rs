@@ -140,12 +140,12 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
         .open(path)
         .await
         .map_err(|e| e.to_string())?;
+    let mut too_long = false;
     let outcome = async {
         while let Some(part) = reply.chunk().await.map_err(|e| e.without_url().to_string())? {
             have += part.len() as u64;
             if have > bytes {
-                // This is another file, so there is nothing to continue.
-                tokio::fs::remove_file(path).await.map_err(|e| e.to_string())?;
+                too_long = true;
                 return Err("the file is longer than it should be".to_string());
             }
             file.write_all(&part).await.map_err(|e| e.to_string())?;
@@ -156,6 +156,12 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
     }
     .await;
     file.flush().await.map_err(|e| e.to_string())?;
+    // Closed first: Windows does not delete an open file at once.
+    drop(file);
+    if too_long {
+        // This is another file, so there is nothing to continue.
+        tokio::fs::remove_file(path).await.map_err(|e| e.to_string())?;
+    }
     outcome?;
     if have == bytes { Ok(()) } else { Err("the connection was cut".into()) }
 }
