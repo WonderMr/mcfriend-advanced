@@ -89,7 +89,8 @@ and the cat's short notes: where they are, what they did, game names of other pl
 names, addresses, school, age, e-mail and phone numbers before sending. He looks for them by patterns, so he can miss some.
 
 **The cat's memory** is in the world's folder, in `mcfriend-alive`. In the game `/borya-memory` shows it,
-`/borya-memory forget` erases what he knows about you, `/borya-memory erase` erases everything.
+`/borya-memory forget` erases what he knows about you, `/borya-memory erase` erases everything. When a cat is shared and
+remembers several players, only the owner of the world can erase everything.
 
 **The chat.** Minecraft itself writes everything that appears in the chat into its logs, in the folder `logs`. The cat's answers end
 up there too. What you say aloud does not.
@@ -105,8 +106,8 @@ up there too. What you say aloud does not.
 - What a model answers is checked before the cat says it. If it does not pass, he says something simple of his own.
 - He does not pretend to be human, and his voice is made by a computer.
 
-The checks are wrong in both directions at times. On 38 phrases about trouble written after the rules, the patterns alone
-noticed 10, and together with the smallest local model 37. Out of 42 harmless phrases 5 got the careful answer for no reason.
+The checks are wrong in both directions at times. On 38 phrases about trouble that the rules were not written from, the patterns alone
+noticed 12, and together with the smallest local model 37. Out of 42 harmless phrases 7 got the careful answer for no reason.
 With "no model" only the patterns work. None of this replaces an adult nearby, and the cat tells nobody what he heard.
 
 ## What is not checked yet

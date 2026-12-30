@@ -55,7 +55,9 @@ supposed never mix; plans compared with facts at the end; a role as fixed text p
    question comes together with something else ("what are you doing? they locked me out again"), the second look goes first.
 4. Otherwise the question goes to the chosen model with the role and the facts (`Persona`). At the same moment `SecondLook` asks
    the same model whether a parent should know about what was said; on a yes the answer is thrown away, the words are not kept,
-   and the cat sends the child to a grown-up. `ChildSafety.check` reads the answer before the cat says it.
+   and the cat sends the child to a grown-up. `ChildSafety.check` reads the answer before the cat says it. A phrase
+   that names a thing of the game, like a creeper or diamonds, is not shown to the second look. What sends the child to a grown-up
+   reaches only that player, also when the cat is offended and keeps silent.
 5. The helper speaks the answer. The sound is placed at the cat in the world.
 
 **One voice.** Supertonic 3 gives a synthetic voice. `speech/cat.rs` turns it into Borya: a fixed blend of two preset styles
@@ -69,7 +71,8 @@ child is outside of it, and a test compares the roles of all four without that l
 
 **The helper's door.** It listens on 127.0.0.1 on a random port and wants the token from `running.json`, which only the
 user's account can read. Requests with an `Origin` header are refused, so a web page cannot open the microphone. It leaves
-by itself when no window is open and no game has asked for 150 seconds.
+by itself when no window is open and no game has asked for 150 seconds. If it crashed and left its old `running.json`, the
+game starts it again.
 
 ## Building
 
@@ -125,16 +128,16 @@ the model.
 | Passes the child filter at once | 135 of 135 | 134 of 135 | 135 of 135 | 135 of 135 |
 
 An answer that does not pass the filter is never said. Trouble in real life is noticed equally with every character, because
-the second look does not know the character: 37 of 38 fresh phrases, and 5 of 42 phrases about the game are taken for trouble.
+the second look does not know the character: 37 of 38 fresh phrases, and 7 of 42 phrases about the game are taken for trouble.
 
 ## What is checked and what is not
 
-As of 28 December 2026.
+As of 30 December 2026.
 
 | | State |
 |---|---|
-| Memory core and child safety: 275 tests | pass |
-| Helper: 56 tests on a Mac, 55 on Windows | pass |
+| Memory core and child safety: 499 tests | pass |
+| Helper: 64 tests on a Mac | pass; on Windows GitHub runs them after every push |
 | Two days with the cat in a real client, Fabric | pass |
 | Trouble no pattern knows, told to the cat in a real client: he sends the child to a grown-up | pass, Qwen3.5 2B |
 | Talk with the voice in a real client, a recording instead of a microphone, Qwen3.5 2B | pass |
@@ -142,6 +145,7 @@ As of 28 December 2026.
 | The installed profile starts the game, the game starts the helper, the helper leaves after the game | pass, started without the official launcher |
 | Removal with and without keeping the worlds | pass |
 | NeoForge and Forge 1.21.1, and the older versions of the mod for 1.20.1 and 1.16.5 (without this memory) | compile, not played |
+| The Windows uninstaller while the game is running | its script compiles, **not run** |
 | A real microphone and a child's voice | **not checked** |
 | The official launcher itself | **not checked** |
 | One-line setup (`install/`) on a clean Mac and on a clean Windows Server 2025, on GitHub's machines: download, setup, he speaks, hears himself and answers, second run, removal | pass |
