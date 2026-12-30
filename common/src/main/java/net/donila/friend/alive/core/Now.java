@@ -17,6 +17,11 @@ public record Now(Moment at, Place place, Gaze gaze, String weather, String deed
 
         public enum Kind { YOU, PLAYER, CREATURE, THING, NOTHING }
 
+        /** "At you" is true for one player only. */
+        Gaze seenBy(String player) {
+            return kind == Kind.YOU && !player.isEmpty() && !name.equals(player) ? new Gaze(Kind.PLAYER, name, distance) : this;
+        }
+
         public String say(Lang lang) {
             String far = distance <= 1 ? "" : lang.pick(", в " + distance + " шагах", ", about " + distance + " blocks away",
                 ", a unos " + distance + " bloques");

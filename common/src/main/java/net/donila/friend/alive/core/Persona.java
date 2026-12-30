@@ -73,7 +73,8 @@ public final class Persona {
             .replaceAll("\\s+", " ").replaceAll("\\s+([,.!?;:])", "$1").strip();
         if (text.length() <= MAX_ANSWER) return text;
         int end = Math.max(text.lastIndexOf('.', MAX_ANSWER), Math.max(text.lastIndexOf('!', MAX_ANSWER), text.lastIndexOf('?', MAX_ANSWER)));
-        return end > 20 ? text.substring(0, end + 1) : text.substring(0, text.lastIndexOf(' ', MAX_ANSWER)) + "…";
+        int space = text.lastIndexOf(' ', MAX_ANSWER);
+        return end > 20 ? text.substring(0, end + 1) : text.substring(0, space > 0 ? space : MAX_ANSWER) + "…";
     }
 
     /** Said instead of an answer that did not pass {@link ChildSafety}, or when the model is silent. */

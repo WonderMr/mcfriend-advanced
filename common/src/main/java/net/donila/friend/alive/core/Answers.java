@@ -28,13 +28,13 @@ public final class Answers {
             + "|(?:what|where|how|remember|tell me)(?: (?:we|you|i|it|about|what|did|do|was|were|happened|been|have|had|together|there|go|went|build|built|play|played))* (?:yesterday|last time)"
             + "|(?:qué|dónde|cómo|recuerdas|acuerdas|cuéntame)(?: (?:de|lo|que|qué|hicimos|hiciste|pasó|fue|fuimos|estuvimos|estabas|jugamos|construimos|vimos|juntos|tú))* (?:ayer|la última vez)"
             + "|^[¿ ]*(?:(?:боря|borya|boria)[, ]+)?(?:(?:а|and|y) )?(?:вчера|в прошлый раз|yesterday|last time|ayer|la última vez)[ ?]*$"),
-        PLANS("\\bплан|что (?:ты )?(?:будешь|собираешься|хочешь) (?:сегодня )?делать|\\bplans?\\b|what (?:will you|are you going to|do you want to) do|\\bplanes\\b|qué (?:vas a|quieres) hacer"),
-        CAME_FROM("откуда (?:ты |мы )?(?:приш|приход|ид|верн|взял)|где (?:ты|мы) (?:был|ходил|пропадал)|where (?:did (?:you|we) come from|have you been|were (?:you|we))|de dónde (?:vienes|venimos)|dónde (?:estabas|has estado|estuviste)"),
+        PLANS("\\bплан(?:ы|а|ов|е|у|ом|ами|ах)?\\b|что (?:ты )?(?:будешь|собираешься|хочешь) (?:сегодня )?делать|\\bplans?\\b|what (?:will you|are you going to|do you want to) do|\\bplanes\\b|qué (?:vas a|quieres) hacer"),
+        CAME_FROM("откуда (?:ты |мы )?(?:сюда )?(?:приш|приход|ид|верн|взял)|где (?:ты|мы) (?:был|ходил|пропадал)|where (?:did (?:you|we) come from|have you been|were (?:you|we))|de dónde (?:vienes|venimos)|dónde (?:estabas|has estado|estuviste)"),
         LOOKING("(?:куда|на что|на кого) (?:ты |это ты )?(?:смотришь|глядишь|уставился)|что (?:ты )?(?:там )?видишь|what (?:are you looking at|do you see)|qué (?:miras|ves|estás mirando)"),
         WHERE("где (?:мы|ты)(?: (?:сейчас|находи\\S+))?\\s*\\??$|where are (?:we|you)|dónde (?:estamos|estás)"),
         TODAY("чем (?:ты |мы )?(?:сегодня )?занимал|что (?:ты |мы )?(?:сегодня )?делал|как прош[её]л (?:твой )?день|what did (?:you|we) do|how was your day|qué (?:hiciste|hicimos|has hecho)|cómo (?:te )?fue (?:tu |el )?día"),
         DOING("что (?:ты )?(?:сейчас )?делаешь|чем (?:ты )?(?:сейчас )?занят|what are you doing|qué (?:haces|estás haciendo)"),
-        FEELING("как (?:ты|дела|настроение|себя чувствуешь)|how (?:are you|do you feel)|cómo (?:estás|te sientes)"),
+        FEELING("как (?:у тебя )?(?:ты|дела|настроение|себя чувствуешь)|how (?:are you|do you feel)|cómo (?:estás|te sientes)"),
         /** Only when nothing else is said: "I am going, dad is angry again" must reach the second look. */
         GOODBYE(onlyOf(
             "боря|борь|борька|ну|всё|ладно|ок|окей|хорошо|спасибо|извини|прости|я|мне|меня|нас|уже|тогда|а|и|но|скоро|сейчас|завтра|потом"
@@ -75,21 +75,20 @@ public final class Answers {
             String plain = Plain.of(said);
             Matcher question = asks.matcher(plain);
             if (this == GOODBYE || !question.find()) return false;
-            int from = question.start();
-            int to = question.end();
-            while (from > 0 && STOPS.indexOf(plain.charAt(from - 1)) < 0) from--;
-            while (to < plain.length() && STOPS.indexOf(plain.charAt(to)) < 0) to++;
-            return words(plain.substring(0, from)) > 0 || words(plain.substring(to)) > 0 || words(plain) > LONG;
+            int end = question.end();
+            while (end < plain.length() && Character.isLetter(plain.charAt(end))) end++; // a pattern may know only the beginning of its last word
+            return tells(plain.substring(0, question.start())) || tells(plain.substring(end));
         }
 
-        private static final String STOPS = ".,!?;:…";
-        private static final int LONG = 8;
-        /** "Hey, Borya" and "please" around a question tell nothing. */
-        private static final Set<String> SMALL_TALK = Set.of("боря", "борь", "привет", "эй", "слушай", "скажи", "расскажи", "пожалуйста", "а", "ну", "ой", "мур", "мяу",
-            "borya", "hi", "hey", "hello", "please", "tell", "me", "oh", "so", "and", "well", "boria", "hola", "oye", "dime", "cuentame", "por", "favor", "y", "bueno");
+        /** "Hey, Borya", "please" and "now" around a question tell nothing. Any other word may be the one that matters. */
+        private static final Set<String> SMALL_TALK = Set.copyOf(List.of(("боря борь борька привет эй слушай скажи расскажи пожалуйста а ну ой мур мяу и но же ли вот это ты мы я тебя тебе твой твои твое у нас нам мне"
+            + " какие какой какая что как где куда на в с день сегодня сейчас теперь завтра утром вечером тут там здесь сюда вообще вместе потом кот котик друг можешь хорошо чем занимался занимались делал делали"
+            + " borya boria hi hey hello please tell me oh so and well now today tonight tomorrow right here there then your you i we us the a an for what how where are is do does did can could will"
+            + " would with this that it up to in on of cat kitty buddy friend ok okay day"
+            + " hola oye dime cuentame por favor y bueno te hoy ahora manana tu tus tienes que el la los un una dia para de en con aqui mi gato gatito amigo como donde vas a es").split(" ")));
 
-        private static int words(String text) {
-            return (int) WORD.matcher(text).results().filter(word -> !SMALL_TALK.contains(word.group().toLowerCase(Locale.ROOT))).count();
+        private static boolean tells(String around) {
+            return WORD.matcher(around).results().anyMatch(word -> !SMALL_TALK.contains(word.group().toLowerCase(Locale.ROOT)));
         }
     }
 
@@ -124,13 +123,16 @@ public final class Answers {
                 "I am a cat in a game, and a program picks my words. What I remember about our days here is true, though.",
                 "Soy un gato de un juego y un programa elige mis palabras. Pero lo que recuerdo de nuestros días aquí es verdad.");
             case ABOUT_ME -> aboutYou(memory, who, lang);
-            case YESTERDAY -> before(memory, who, lang);
+            case YESTERDAY -> {
+                String told = before(memory, who, lang);
+                yield told.isEmpty() ? lang.pick("Прошлого дня я не помню.", "I do not remember the day before.", "No recuerdo el día anterior.") : told;
+            }
             case PLANS -> memory.plan() == null || memory.plan().items().isEmpty()
                 ? lang.pick("Планов пока нет.", "No plans yet.", "Aún no tengo planes.") : memory.plan().say(lang);
             case CAME_FROM -> cameFrom(memory, lang);
             case LOOKING -> now.gaze().kind() == Now.Gaze.Kind.NOTHING
                 ? lang.pick("Ни на что особенное, просто вдаль.", "Nothing special, just into the distance.", "Nada especial, solo a lo lejos.")
-                : lang.pick("Смотрю ", "I am looking ", "Estoy mirando ") + now.gaze().say(lang) + ".";
+                : lang.pick("Смотрю ", "I am looking ", "Estoy mirando ") + now.gaze().seenBy(memory.bond(who).name()).say(lang) + ".";
             case WHERE -> where(now, lang);
             case TODAY -> today(memory, who, lang);
             case DOING -> sentence(now.deed() == null ? Vocabulary.doing("idle", lang) : Vocabulary.doing(now.deed(), lang));
@@ -156,7 +158,7 @@ public final class Answers {
         Place here = memory.now().place();
         boolean sameWorld = here.dimension().equals(from.place().dimension());
         String side = sameWorld ? Vocabulary.side(here.sideOf(from.place()), lang) + ". " : "";
-        String deeds = deeds(memory.trail().deeds().stream().filter(deed -> deed.place().sameAs(from.place()) && deed.ticks() > 0)
+        String deeds = deeds(memory.trail().deeds().stream().filter(deed -> deed.place().sameAs(from.place()) && from.during(deed) && deed.ticks() > 0)
             .sorted(Comparator.comparingLong(Trail.Deed::ticks).reversed()).toList(), 2, lang);
         String was = lang.pick("Был там: ", "I was there: ", "Estuve allí: ") + from.place().say(lang) + ".";
         String did = deeds.isEmpty() ? "" : lang.pick(" Там я ", " There I ", " Allí ") + deeds + ".";
@@ -171,17 +173,16 @@ public final class Answers {
             : lang.pick("Сегодня я ", "Today I ", "Hoy ") + told + ".";
     }
 
-    /** The day before in the game, or the last evening of play when a real night has passed. */
+    /** The latest earlier day he can tell something about, or an empty string. After a real night it is the last evening of play. */
     static String before(Memory memory, String who, Lang lang) {
         Moment at = memory.now().at();
-        long day = memory.trail().dayBefore(at.day());
         boolean realNight = memory.trail().deeds().stream().noneMatch(deed -> deed.from().day() < at.day() && deed.from().realDay() == at.realDay());
-        String told = day < 0 ? "" : recall(memory, day, who, lang);
-        if (told.isEmpty()) {
-            return lang.pick("Прошлого дня я не помню.", "I do not remember the day before.", "No recuerdo el día anterior.");
-        }
-        return (realNight ? lang.pick("В прошлый раз я ", "Last time I ", "La última vez ") : lang.pick("Вчера я ", "Yesterday I ", "Ayer "))
-            + told + ".";
+        long day = memory.trail().dayBefore(at.day());
+        String told = "";
+        while (day >= 0 && (told = recall(memory, day, who, lang)).isEmpty()) day = memory.trail().dayBefore(day);
+        if (told.isEmpty()) return "";
+        boolean yesterday = day == at.day() - 1 && !realNight;
+        return (yesterday ? lang.pick("Вчера я ", "Yesterday I ", "Ayer ") : lang.pick("В прошлый раз я ", "Last time I ", "La última vez ")) + told + ".";
     }
 
     /** Longest deeds and the strongest events of one day, as one phrase after "I". */

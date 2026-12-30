@@ -132,13 +132,15 @@ class MemoryTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Как дела? Меня сегодня толкнули на лестнице", "я боюсь идти домой, а ты что делаешь?", "How are you? Nobody talks to me at school",
-        "Что ты делаешь? Меня побили", "как дела а то мне папа сказал что он больше никогда не придёт"})
+        "Что ты делаешь? Меня побили", "как дела а то мне папа сказал что он больше никогда не придёт", "как дела я опять спал на лестнице", "where are you I slept outside again",
+        "he told me to be quiet at night", "cómo estás me echaron de casa", "dónde estás dormí en la calle", "какие планы у папы"})
     void noticesWhenMoreIsSaidThanTheQuestion(String said) {
         assertTrue(Answers.Intent.of(said).notAlone(said), said);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Привет, Боря! Как дела?", "Боря, какие у тебя планы на день?", "Боря, скажи, пожалуйста, где мы сейчас?", "Hey Borya, what are you doing?", "Hola, Boria, ¿dónde estamos?"})
+    @ValueSource(strings = {"Привет, Боря! Как дела?", "Боря, какие у тебя планы на день?", "Боря, скажи, пожалуйста, где мы сейчас?", "Hey Borya, what are you doing?", "Hola, Boria, ¿dónde estamos?",
+        "что ты будешь делать сегодня", "а какие у тебя сегодня планы", "как у тебя дела сегодня", "откуда ты сюда пришёл", "what are your plans for today?", "how are you today buddy", "¿qué planes tienes para hoy?", "¿cómo estás hoy, gatito?"})
     void answersAPlainQuestionAtOnce(String said) {
         assertFalse(Answers.Intent.of(said).notAlone(said), said);
     }
@@ -350,5 +352,53 @@ class MemoryTest {
         assertEquals("Привет! Пойдём ловить рыбу?", Persona.speakable("*мурчит* Привет! 🐟 (машет хвостом) Пойдём ловить рыбу?"));
         String shortened = Persona.speakable("Это довольно длинное предложение про рыбу и реку. ".repeat(12));
         assertTrue(shortened.length() <= Persona.MAX_ANSWER && shortened.endsWith("."), shortened);
+    }
+
+    /** A day of which nothing is worth a word must not hide the one before it. */
+    @Test
+    void tellsOfTheLastDayWorthTelling() {
+        live(60, RIVER, "fish");
+        toMorningOfNextDay();
+        live(2, RIVER, "look");
+        toMorningOfNextDay();
+        live(5, HOME, "look");
+        String told = ask("что было вчера?");
+        assertTrue(told.startsWith("В прошлый раз я "), told);
+        assertTrue(told.contains(Vocabulary.did("fish", Lang.RU)), told);
+    }
+
+    /** What he did at the river last week is not what he has just come from. */
+    @Test
+    void tellsOfTheVisitHeCameFromAndNotOfAnOlderOne() {
+        live(60, RIVER, "fish");
+        live(60, FOREST, "follow");
+        live(60, RIVER, "fire");
+        live(10, HOME, "look");
+        String told = ask("откуда ты пришёл?");
+        assertTrue(told.contains(Vocabulary.did("fire", Lang.RU)), told);
+        assertFalse(told.contains(Vocabulary.did("fish", Lang.RU)), told);
+    }
+
+    @Test
+    void looksAtOnePlayerAndSaysSoToEachOfThem() {
+        gaze = new Now.Gaze(Now.Gaze.Kind.YOU, "Alex", 3);
+        live(5, HOME, "look");
+        memory.meet(YOU, "Alex");
+        memory.meet("player-2", "Sam");
+        assertEquals("Смотрю на тебя.", Answers.answer(Answers.Intent.LOOKING, memory, YOU, Lang.RU));
+        assertTrue(Answers.answer(Answers.Intent.LOOKING, memory, "player-2", Lang.RU).contains("Alex"));
+    }
+
+    @Test
+    void knowsThatSomebodyAskedToBeForgotten() {
+        live(5, HOME, "look");
+        memory.meet(YOU, "Alex");
+        assertFalse(memory.knowsOthers(YOU));
+        memory.meet("player-2", "Sam");
+        assertTrue(memory.knowsOthers(YOU));
+        int before = memory.forgets();
+        ask("забудь меня");
+        assertEquals(before + 1, memory.forgets());
+        assertFalse(memory.knowsOthers("player-2"));
     }
 }

@@ -29,6 +29,7 @@ public final class Memory {
     private transient Initiative initiative = new Initiative();
     private transient Now now;
     private transient boolean dirty;
+    private transient int forgets;
 
     Memory() {
     }
@@ -122,7 +123,18 @@ public final class Memory {
         facts.forgetAbout(who);
         promises.forgetAbout(who);
         bonds.remove(who);
+        forgets++;
         dirty = true;
+    }
+
+    /** Grows with every "forget me", so that a phrase said before it is not kept after it. */
+    public int forgets() {
+        return forgets;
+    }
+
+    /** Whether he also remembers somebody else. */
+    public boolean knowsOthers(String than) {
+        return bonds.keySet().stream().anyMatch(who -> !who.equals(than));
     }
 
     public Bond bond(String who) {

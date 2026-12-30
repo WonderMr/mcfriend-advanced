@@ -14,6 +14,10 @@ public final class Trail {
         boolean lasted() {
             return to.tick() - from.tick() >= WORTH_A_WORD;
         }
+
+        boolean during(Deed deed) {
+            return deed.to().tick() >= from.tick() && deed.from().tick() <= to.tick();
+        }
     }
 
     public record Deed(String key, Place place, Moment from, Moment to) {
