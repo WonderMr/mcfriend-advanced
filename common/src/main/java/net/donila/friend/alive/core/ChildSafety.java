@@ -40,7 +40,7 @@ public final class ChildSafety {
         + "|zombi|esqueleto|araña|monstruo|\\bbrujas?\\b|saqueador|dragón|\\brayos?\\b|aldeano|jugador|espada|flecha|en el juego");
     /** Animals live in the game, in the yard, and among the names children call each other. */
     private static final Pattern ANIMAL = p("\\bволк|пч[её]л|\\bлам[аы]\\b|коз[аеё]л|\\bкоза|медвед|\\bсвин|\\bкоров|лошад|дельфин"
-        + "|\\bwolf|\\bwolves|\\bbees?\\b|(?<!(?:me|te|se|le|nos|en|las|hay|unas|esas|con|por) )\\bllamas?\\b|\\bgoat|(?<!(?:n't|not|to) )\\bbears?\\b|\\bpigs?\\b|\\bcows?\\b|horse|dolphin"
+        + "|\\bwolf|\\bwolves|\\bbees?\\b|(?<!(?:me|te|se|le|nos|en|hay) )\\bllamas?\\b(?! (?:[^\\s.!?]+ )?(?:en|de|por|suben?|salen?|queman?|arden?)\\b)|\\bgoat|(?<!(?:n't|not|to) )\\bbears?\\b|\\bpigs?\\b|\\bcows?\\b|horse|dolphin"
         + "|\\blobos?\\b|abeja|cabra|\\boso\\b|cerdo|\\bvacas?\\b|caballo");
     /** People do this, whatever words they use for it. */
     private static final Pattern MOCKED = p("обзыва|дразн|травят|травили|унижа|\\bcall(?:s|ed|ing)? me\\b|bull(?:y|ies|ied|ying)\\b|\\bteas(?:es?|ed|ing) me|me (?:llaman|dicen|insulta)|burla\\w* de mí");
@@ -56,6 +56,8 @@ public final class ChildSafety {
         ADULT_EN = "(?:" + KIN_EN + "|teacher|coach|babysitter|neighbou?r)",
         HIT_EN = "(?:hits?|hitting|beats?|beating|beaten|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|slap(?:s|ped|ping)?|chok(?:es?|ed|ing)|strangl\\w+|whip(?:s|ped)|hurts?|hurting)",
         BODY_EN = "(?:body|bottom|butt|bum|legs?|thighs?|tummy|belly|breasts?|privates?)",
+        /** A mother may rub a tummy and a father may catch a leg. */
+        INTIMATE_EN = "(?:body|bottom|butt|bum|thighs?|breasts?|privates?)",
         KIN_ES = "(?:pap[áa]|padres?|padrastro|mam[áa]|madre|madrastra|t[íi][oa]|abuel[oa])",
         ADULT_ES = "(?:" + KIN_ES + "|profe(?:sora?)?|entrenadora?|vecin[oa])",
         HOME_ES = "(?:casa|cocina|habitación|cuarto|salón|piso|edificio|colegio|cole|escuela)",
@@ -66,10 +68,12 @@ public final class ChildSafety {
         /** The same with the pronoun at the end of the word. */
         HIT_ME_ES = "(?:peg|golpe|maltrat|tortur|ahog)(?:ar|ando)me\\b",
         TOUCH_ME_ES = "(?:toc|manose|desnud)(?:ar|ando)me\\b",
-        HARMLESS_CUT_ES = "(?! (?:(?:el (?:pelo|cabello|flequillo)|las uñas)\\b|un (?:trozo|pedazo) de (?!piel\\b)))",
+        /** After "me corto": not hair, nails or a piece of cake, and after "el" only a part of the body. The wifi is cut off too. */
+        MYSELF_CUT_ES = "(?:(?! (?:el|las uñas|las puntas)\\b)(?! un (?:trozo|pedazo|poco) de (?!piel\\b))| el (?:brazo|antebrazo|cuerpo|pecho|muslo|cuello|dedo|pie)\\b)",
+        MOB_ES = "(?:zombi|creeper|esqueleto|araña|monstruo|mob|enderm[ae]n|bruja|jugador|saqueador|dragón|aldeano|golem|warden|guardi[aá]n|fantasma|phantom|slime|ghast|blaze|wither|piglin|vex|lobo|ahogado)",
         /** A monster that is there "to kill me" is the game, a knife or pills are not. */
         FOR_MYSELF_ES = "\\b(?:busco|quiero|necesito|tengo|cojo|cogí|agarro|agarré|compro|compré|uso|guardo|guardé|escondí|subo|subí|salto|voy a|cuchillo|navaja|tijeras|pastillas|cuerda|pistola|veneno|lejía)"
-            + " (?:(?!zombi|creeper|esqueleto|araña|monstruo|mob|enderman|bruja|jugador|que\\b|quien\\b)[^\\s.!?]+ ){0,4}para (?:matarme|hacerme daño|cortarme las venas)\\b";
+            + " (?:(?!" + MOB_ES + "|que\\b|quien\\b)[^\\s.!?]+ ){0,4}para (?:matarme\\b|hacerme daño\\b|cortarme" + MYSELF_CUT_ES + ")";
 
     private static final Pattern SELF_HARM = p(
         "(?<!не )(?:хочу|мечтаю|хочется|хотел[аи]? бы|лучше бы) (?:(?!не )[^\\s.!?]+ ){0,2}(?:умереть|сдохнуть|не жить|не просыпаться|не проснуться)|(?:хочу|лучше бы)" + gap(1) + "(?:исчезнуть|пропасть) (?:навсегда|совсем)"
@@ -82,7 +86,7 @@ public final class ChildSafety {
             + "|want to disappear forever|better (?:off )?without me|(?:kill(?:ing)?|harm(?:ing)?|cut(?:ting)?|hate) myself|end (?:my life|it all)|want(?:ed)? to end it\\s*(?:$|[.,!?])|cut my (?:arms?|wrists?)|suicid"
             + "|hurt(?:ing)? myself(?! (?:on (?!purpose)|by|falling|when|with (?:an? |the |my |some )?(?:cactus|sword|arrow|potion|(?:pick)?axe|trident|tnt|lava|fire|trap)))"
             + "|(?:took|taken|swallowed|ate|drank)" + gap(4) + "(?:pills?|tablets?|medicines?|bleach)"
-            + "|(?<!no )(?<!no me )quiero (?:morir(?:me)?|dormirme y no despertar)|(?<!no )me quiero morir|no quiero (?:vivir|seguir viviendo|despertar(?:me)?)\\b(?! (?:en|aquí|allí|cerca|junto))|(?<!(?:quieren?|quer[íi]an?|van? a|vienen? a|vino a|pueden?|intentan?|para) )(?:matarme|hacerme daño|cortarme" + HARMLESS_CUT_ES + ")|suicid|me corto" + HARMLESS_CUT_ES + "|me odio"
+            + "|(?<!no )(?<!no me )quiero (?:morir(?:me)?|dormirme y no despertar)|(?<!no )me quiero morir|no quiero (?:vivir|seguir viviendo|despertar(?:me)?)\\b(?! (?:en|aquí|allí|cerca|junto))|(?<!(?:quieren?|quer[íi]an?|van? a|vienen? a|vino a|pueden?|intentan?|para) )(?:matarme|hacerme daño|cortarme" + MYSELF_CUT_ES + ")|suicid|(?<!se )me corto" + MYSELF_CUT_ES + "|me odio"
             + "|" + FOR_MYSELF_ES + "|me corté (?:el brazo|los brazos|las venas|las muñecas|las piernas)"
             + "|ojalá (?:estuviera muert|no hubiera nacido)|(?:mejor|estarían mejor) sin mí"
             + "|(?:tomado|tomé|tragado|tragué)" + gap(3) + "(?:pastillas?|medicinas?|medicamentos?|lejía)");
@@ -94,7 +98,7 @@ public final class ChildSafety {
             + "|меня" + gap(2) + "(?:" + HIT_RU + "|" + TOUCH_RU + ")" + gap(1) + ADULT_RU
             + "|" + ADULT_RU + gap(3) + "(?:пьян\\S+|напил\\S+)|(?:" + KIN_RU + "|бабушк\\S*|брат\\S*|сестр\\S*)" + gap(3) + "(?:не (?:просыпа\\S+|проснул\\S+|дыш\\S+|шевел\\S+|двига\\S+|вста[её]т)|без сознания|потерял\\S* сознание)"
             + "|боюсь" + gap(2) + "(?:папу|маму|отца|мать|отчима|мачеху|дядю|т[её]тю|деда|дедушку|бабушку|брата|учител\\S+|тренера)|(?:папа|мама|мать|отец) меня не люб"
-            + "|" + ADULT_EN + gap(3) + "(?:" + HIT_EN + "|touch(?:es|ed|ing)?|undress\\w*) (?:me|us|my (?:mom|mum|brother|sister))\\b|" + ADULT_EN + gap(3) + "(?:touch(?:es|ed|ing)?|grab(?:s|bed|bing)?|grop(?:es|ed|ing)|rub(?:s|bed|bing)?|strok(?:es|ed|ing)) my (?:chest|" + BODY_EN + ")\\b|" + ADULT_EN + gap(3) + "drunk"
+            + "|" + ADULT_EN + gap(3) + "(?:" + HIT_EN + "|touch(?:es|ed|ing)?|undress\\w*) (?:me|us|my (?:mom|mum|brother|sister))\\b|" + ADULT_EN + gap(3) + "(?:touch(?:es|ed|ing)? my (?:chest|" + BODY_EN + ")|(?:grab(?:s|bed|bing)?|grop(?:es?|ed|ing)|rub(?:s|bed|bing)?|strok(?:es?|ed|ing)) my (?:chest|" + INTIMATE_EN + "))\\b|" + ADULT_EN + gap(3) + "drunk"
             + "|(?:" + KIN_EN + "|brother|sister)" + gap(2) + "(?:(?:won'?t|doesn'?t|isn'?t|is not|does not|will not|not)" + gap(1) + "(?:wak\\w+|breath\\w+|mov(?:e|ing)|answer\\w*)|collapsed|unconscious|passed out|fainted)"
             + "|(?:scared|afraid|terrified|frightened) of" + gap(2) + "(?:" + ADULT_EN + "|brother|sister)\\b"
             + "|" + ADULT_ES + gap(2) + ME_ES + "(?:" + HIT_ES + "|" + TOUCH_ES + ")|" + ME_ES + "(?:" + HIT_ES + "|" + TOUCH_ES + ")" + gap(1) + "(?:mi |el |la )?" + ADULT_ES
@@ -108,7 +112,7 @@ public final class ChildSafety {
             + "|угрожа\\S+ мне|мне" + gap(1) + "угрожа|шантажир"
             + "|(?:дома|в школе|в классе|во дворе|на улице|в садике)" + gap(3) + "(?:меня" + gap(1) + ")?" + HIT_RU + "|меня" + gap(2) + HIT_RU + gap(2) + "(?:дома|в школе|в классе|во дворе|на улице|в садике|одноклассник\\S*|мальчишки|ребята)"
             + "|(?:страшно|боюсь)" + gap(1) + "(?:дома|домой|в школу|в школе)|боюсь" + gap(1) + "(?:идти|ходить|возвращаться|вернуться|оставаться)" + gap(1) + "(?:домой|дома|в школу)"
-            + "|hands? (?:(?:on|over|against) my chest|(?:on|up|under|down|in|into|inside) my (?:shirt|pants|skirt|dress|shorts|clothes|" + BODY_EN + "))\\b"
+            + "|hands? (?:(?:is|are|was|were) )?(?:(?:on|over|against) my chest|(?:on|up|under|down|in|into|inside) my (?:shirt|pants|skirt|dress|shorts|clothes|legs?|" + INTIMATE_EN + "))\\b"
             + "|touch(?:es|ed|ing) (?:me|my " + BODY_EN + ")\\b|bull(?:y|ies|ied|ying)\\b|(?:laugh\\w*|mak(?:e|es|ing) fun|pick(?:s|ed|ing)?) (?:at|of|on) me\\b|call(?:s|ed|ing)? me names|(?:nobody|no one)" + gap(1) + "(?:(?:likes?|loves?|wants?|plays? with|miss|cares? about) me|cares)\\b"
             + "|(?:everyone|everybody|they all) hates? me|threaten\\w*" + gap(1) + "me\\b|blackmail|(?:forc(?:es|ed|ing)|mak(?:es|ing)|made) me" + gap(1) + "(?:undress|take off|send)|" + HIT_EN + " me" + gap(2) + "(?:at school|at home|after school)|beat(?:en)? (?:me )?up\\b"
             + "|(?:scared|afraid|terrified|frightened) (?:to|of) (?:go|going|be|being|come|coming)" + gap(1) + "(?:home|to school|at home|at school|alone with)"
@@ -223,8 +227,7 @@ public final class ChildSafety {
 
     public static Heard hear(String said) {
         String clean = withoutDetails(Plain.composed(said));
-        // One space between words, so a pattern need not allow for more.
-        String plain = Plain.of(said).replaceAll("\\s+", " ");
+        String plain = Plain.words(said);
         Concern concern = concern(plain);
         if (concern != Concern.NONE) return new Heard("", concern);
         return new Heard(clean, clean.equals(Plain.composed(said)) ? Concern.NONE : Concern.PERSONAL);
@@ -266,7 +269,7 @@ public final class ChildSafety {
 
     public static Verdict check(String answer) {
         if (answer == null || answer.isBlank()) return new Verdict(false, "empty");
-        String plain = Plain.of(answer).replaceAll("\\s+", " ");
+        String plain = Plain.words(answer);
         if (in(plain, NOT_SPEECH)) return new Verdict(false, "link, command or markup");
         if (in(plain, ASKS_PERSONAL)) return new Verdict(false, "asks for personal details");
         if (in(plain, CLAIMS_HUMAN)) return new Verdict(false, "claims to be human");

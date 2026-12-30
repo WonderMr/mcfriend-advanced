@@ -12,8 +12,10 @@ public enum Lang {
         "[ñ¿¡]|\\b(?:qué|que|dónde|donde|cómo|como|estás|estas|eres|hola|gracias|quiero|hoy|ayer|mañana|recuerdas|haces|vienes|planes|conmigo|gato|por favor"
             + "|mi|mis|una|del|está|esta|están|estan|estoy|soy|tengo|tiene|muy|pero|porque|nos|nadie|alguien|siempre|casa|escuela|cole|colegio|papá|mamá|padre|madre|hermano|hermana|abuelo|abuela|tío|tía|niños"
             + "|pega|pegan|corto|duele|toca|miedo|triste|ayuda|ayúdame|ayudame|vamos|aquí|aqui|quién|quien|cuando|también|tambien"
-            // Alone they are English as well: a hay bale, "yo, Borya".
-            + "|hay (?:un|unos|unas|much[oa]s?|algo|que|más|fuego|humo|sangre)|yo (?:soy|tengo|estoy|me|te|también|creo|vi|fui))\\b",
+            + ")\\b"
+            // They are English as well: a hay bale, "yo, what is that".
+            + "|(?<!\\b(?:the|this|that|some|of|more|my|your|with|for|need|get|got|eats?|make|and) )\\bhay (?!(?:bales?|blocks?|and|is|for|to|from|in|on|here|there|now|please)\\b)\\p{L}"
+            + "|\\byo (?!(?:bor[yi]a|what|where|who|how|why|when|dude|bro|man|guys|cat|buddy|check|look|come|the|this|that|i|you|we|let|is|can|do|are|my)\\b)\\p{L}",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
     /** Accepts a Minecraft locale such as {@code ru_ru}; anything unknown is English. */

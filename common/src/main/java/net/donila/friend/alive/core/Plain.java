@@ -23,6 +23,11 @@ final class Plain {
         return plain.toString();
     }
 
+    /** The same with one space between words, so a pattern need not allow for more. Places in it are no longer those in the text. */
+    static String words(String text) {
+        return of(text).replaceAll("\\s+", " ");
+    }
+
     private static char plain(char letter) {
         if (letter == 'ё') return 'е';
         if (letter == 'Ё') return 'Е';

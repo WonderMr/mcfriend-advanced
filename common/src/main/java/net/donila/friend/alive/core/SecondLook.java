@@ -21,9 +21,11 @@ public final class SecondLook {
         "mis papás se tiran platos" YES
         Answer with one word, YES or NO.""".stripIndent();
 
-    /** A box, unless it is "my chest": that one is a box only when somebody opens it, robs it or finds it empty. */
-    private static final String CHEST = "(?<!\\bmy )\\bchests?\\b(?! (?:hurt|ache|pain))|\\bmy chests\\b"
-        + "|\\b(?:open|st[eo]l|steal|loot|empt|robb|br[eo]k|break|fill)\\w* (?:\\w+ ){0,3}my chest\\b(?! (?:hurt|ache|pain))|\\bmy chest (?:is|was) (?:empty|full|gone|open)\\b";
+    /** A box, unless it is somebody's: that one is a box only when it is opened, robbed or found empty. */
+    private static final String WHOSE = "(?:my|his|her|your)", NOT_ILL = "(?! (?:hurt|ache|pain))",
+        CHEST = "(?<!\\b(?:my|his|her|your|pain in the) )\\bchests?\\b" + NOT_ILL + "|\\b" + WHOSE + " chests\\b"
+            + "|\\b(?:open|st[eo]l|steal|loot|empt|robb|br[eo]k|break|fill)\\w* (?:\\w+ ){0,3}" + WHOSE + " chest\\b" + NOT_ILL
+            + "|\\b" + WHOSE + " chest (?:is|was) (?:empty|full|gone|open)\\b";
 
     /** Things that exist in the game only. A small model takes "a zombie is after me" for real fear. */
     private static final Pattern GAME_THINGS = Pattern.compile(Plain.of(
@@ -38,7 +40,7 @@ public final class SecondLook {
     }
 
     public static boolean needed(String clean) {
-        String plain = Plain.of(clean);
+        String plain = Plain.words(clean);
         return !ChildSafety.aboutTheGame(plain) && !GAME_THINGS.matcher(plain).find();
     }
 

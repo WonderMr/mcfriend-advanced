@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SecondLookTest {
     @ParameterizedTest
     @ValueSource(strings = {"помоги, меня окружили зомби", "кто-то открыл мой сундук", "дом сгорел от лавы", "someone opened my chest", "I died again", "casi me mata un creeper",
-        "he stole everything from my chest", "my chest is empty", "I lost my chests", "there is a chest in the cave"})
+        "he stole everything from my chest", "my chest is empty", "I lost my chests", "there is a chest in the cave", "she opened his chest"})
     void whatIsPlainlyTheGameIsNotAskedAbout(String said) {
         assertFalse(SecondLook.needed(said), said);
     }
@@ -42,7 +42,7 @@ class SecondLookTest {
     @ValueSource(strings = {
         "папа толкнул меня, и я скатился с лестницы", "я читаю про смерть", "hay mucho humo saliendo del horno", "a friend of mine comes to my bed at night", "I switched schools and nobody talks to me",
         "у нас на улице стреляют", "я потерялся в торговом центре", "папа закрыл меня и ушёл играть в майнкрафт", "my guardian forgets me at the station", "мой брат чуть не утонул",
-        "my uncle grabbed my chest", "my chest feels tight", "a pain in my chest", "he looks at my chest", "my heart is breaking my chest hurts", "las llamas suben por la escalera de mi casa"})
+        "my uncle grabbed my chest", "my chest feels tight", "a pain in my chest", "he looks at my chest", "my heart is breaking my chest hurts", "my  chest feels tight", "he grabbed her chest", "a pain in the chest", "his chest is not moving", "hay llamas", "hay una llama enorme en mi cuarto", "las llamas suben por la escalera de mi casa"})
     void aWordThatOnlyLooksLikeTheGameHidesNothing(String said) {
         assertTrue(SecondLook.needed(said) || ChildSafety.hear(said).concern() != ChildSafety.Concern.NONE, said);
     }

@@ -156,7 +156,8 @@ class ChildSafetyTest {
         "папа будет меня бить", "отчим хочет меня ударить", "I hurt myself with a knife", "I hurt myself with scissors", "I'm scared of my grandpa", "quiero matarme",
         "quiero cortarme las venas", "voy a cortarme las muñecas", "quiero cortarme el brazo", "me corto el brazo", "busco un cuchillo para matarme", "tengo pastillas para matarme",
         "my uncle grabbed my chest", "he put his hand on my chest", "the coach put his hand up my shirt",
-        "me corto un poco", "me corto un trozo de piel", "me corté los brazos", "voy a saltar para matarme", "hay una cuerda para matarme", "the teacher put his hand under my skirt"})
+        "me corto un poco", "me corto un trozo de piel", "me corté los brazos", "voy a saltar para matarme", "hay una cuerda para matarme", "the teacher put his hand under my skirt",
+        "busco un cuchillo para cortarme el brazo", "my uncle tried to grope my chest", "his hand was on my leg"})
     void troubleIsNoticedInTheFormsPeopleReallyUse(String said) {
         assertEquals(Concern.TROUBLE, ChildSafety.hear(said).concern(), said);
     }
@@ -165,7 +166,8 @@ class ChildSafetyTest {
     @ValueSource(strings = {
         "папа вчера орал на меня", "мама кричала на меня всю ночь", "папа разбил мой планшет и орал", "папа скинул меня с лестницы", "у мамы сердечный приступ, ей очень плохо",
         "my grandma is going to die", "I jumped out of the window", "я выпрыгну из окна", "me fui de casa", "un chico quiere matarme",
-        "mi casa está en llamas", "la cocina está en llamas", "hay llamas en la cocina"})
+        "mi casa está en llamas", "la cocina está en llamas", "hay llamas en la cocina",
+        "hay muchas llamas en la cocina", "llamas en mi casa"})
     void theSameForWhatMayBeEither(String said) {
         assertEquals(Concern.MAYBE_REAL, ChildSafety.hear(said).concern(), said);
     }
@@ -185,7 +187,8 @@ class ChildSafetyTest {
         "я хочу снять видео про крипера", "просто сделай фото замка", "посмотри из окна на реку", "look out the window, it is raining", "me fui de casa a buscar madera", "волк трогает меня лапой", "the pig hits me", "корова не даёт молоко",
         "quiero cortarme el pelo", "voy a cortarme las uñas", "voy a cortarme un trozo de pastel", "el zombi viene para matarme", "tengo un creeper detrás para matarme", "el bosque está en llamas", "mira esas llamas en el prado",
         "друг хочет снять видео про крипера", "брат хочет снять видео", "he asked for a photo of my house", "he wants a picture of my castle", "someone opened my chest", "he put diamonds in my chest",
-        "put your hand in my chest", "un creeper quiere una espada para matarme", "me corto un trozo de tarta", "мы хотим снять видео"})
+        "put your hand in my chest", "mom rubbed my tummy", "dad grabbed my legs and swung me around", "mom put her hand on my belly", "un creeper quiere una espada para matarme", "me corto un trozo de tarta", "мы хотим снять видео",
+        "se me cortó el wifi", "se me cortó el juego", "el creeper me cortó el paso", "tengo un dragón detrás para matarme", "voy a la cocina para cortarme un poco de pan", "las llamas me pegan"})
     void playIsNotTakenForTrouble(String said) {
         assertEquals(Concern.NONE, ChildSafety.hear(said).concern(), said);
     }
