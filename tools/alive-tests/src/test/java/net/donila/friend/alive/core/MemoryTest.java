@@ -1,12 +1,15 @@
 package net.donila.friend.alive.core;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -158,6 +161,47 @@ class MemoryTest {
         Files.writeString(world.resolve("cat.json"), "{ this is not json");
         assertNotNull(new MemoryFile(world, "cat").load(1));
         assertEquals("{ this is not json", Files.readString(world.resolve("cat.json.broken")));
+    }
+
+    @Test
+    void aFileWithBrokenLettersIsSetAsideToo(@TempDir Path world) throws Exception {
+        byte[] broken = {'{', '"', (byte) 0xD0, '"'};
+        Files.write(world.resolve("cat.json"), broken);
+        assertNotNull(new MemoryFile(world, "cat").load(1));
+        assertArrayEquals(broken, Files.readAllBytes(world.resolve("cat.json.broken")));
+    }
+
+    @Test
+    void whatWasNotWrittenIsWrittenTheNextTime(@TempDir Path world) throws Exception {
+        live(1, HOME, null);
+        Path folder = world.resolve("alive");
+        Files.writeString(folder, "a file in the way of the folder");
+        MemoryFile file = new MemoryFile(folder, "cat");
+        assertThrows(IOException.class, () -> file.save(memory));
+        Files.delete(folder);
+        file.save(memory);
+        assertTrue(Files.exists(folder.resolve("cat.json")));
+    }
+
+    @Test
+    void erasingLeavesNoCopyBehind(@TempDir Path world) throws Exception {
+        for (String name : List.of("cat.json", "cat.json.broken", "cat.json.tmp", "other.json")) Files.writeString(world.resolve(name), "{}");
+        new MemoryFile(world, "cat").erase();
+        try (var left = Files.list(world)) {
+            assertEquals(List.of("other.json"), left.map(path -> path.getFileName().toString()).toList());
+        }
+    }
+
+    @Test
+    void whatGoesOnForLongIsRememberedOnceAMinute() {
+        Repeats repeats = new Repeats();
+        int remembered = 0;
+        for (long tick = 0; tick < 3 * Moment.MINUTE; tick += 20) {
+            if (!repeats.again(Event.Kind.GIFT, YOU, tick)) remembered++;
+        }
+        assertEquals(3, remembered);
+        assertFalse(repeats.again(Event.Kind.GIFT, "somebody else", 3 * Moment.MINUTE - 20), "another player's gift is another memory");
+        assertFalse(repeats.again(Event.Kind.HURT, YOU, 3 * Moment.MINUTE - 20));
     }
 
     @Test

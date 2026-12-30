@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -28,28 +29,34 @@ public final class MemoryFile {
         try {
             Memory memory = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Memory.class);
             if (memory != null && memory.format() == Memory.FORMAT) return memory.awake();
-        } catch (JsonParseException damaged) {
+        } catch (JsonParseException | CharacterCodingException damaged) {
             // Falls through to the copy below: the reason is in the file itself.
         }
-        Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+        Files.move(file, beside(".broken"), StandardCopyOption.REPLACE_EXISTING);
         return new Memory(seed);
     }
 
     public void save(Memory memory) throws IOException {
-        if (!memory.takeDirty()) return;
+        if (!memory.isDirty()) return;
         Files.createDirectories(file.getParent());
-        Path fresh = file.resolveSibling(file.getFileName() + ".tmp");
+        Path fresh = beside(".tmp");
         Files.writeString(fresh, GSON.toJson(memory), StandardCharsets.UTF_8);
         try {
             Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (AtomicMoveNotSupportedException plain) {
             Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
         }
+        memory.saved();
     }
 
     public void erase() throws IOException {
         Files.deleteIfExists(file);
-        Files.deleteIfExists(file.resolveSibling(file.getFileName() + ".broken"));
+        Files.deleteIfExists(beside(".broken"));
+        Files.deleteIfExists(beside(".tmp"));
+    }
+
+    private Path beside(String ending) {
+        return file.resolveSibling(file.getFileName() + ending);
     }
 
     /** The whole memory in plain words, for the player and the parents. */

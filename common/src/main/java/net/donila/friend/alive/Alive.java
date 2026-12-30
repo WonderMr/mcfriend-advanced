@@ -4,9 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import net.donila.friend.McFriend;
 import net.donila.friend.alive.core.Event;
 import net.donila.friend.alive.core.Initiative;
@@ -17,6 +15,7 @@ import net.donila.friend.alive.core.Moment;
 import net.donila.friend.alive.core.Now;
 import net.donila.friend.alive.core.Persona;
 import net.donila.friend.alive.core.Place;
+import net.donila.friend.alive.core.Repeats;
 import net.donila.friend.alive.core.Temper;
 import net.donila.friend.alive.core.Vocabulary;
 import net.donila.friend.diary.Where;
@@ -52,15 +51,15 @@ public final class Alive {
     private static final double SIGHT = 16.0;
     private static final double MEETS_WITHIN = 16.0;
     private static final double TALKS_WITHIN = 8.0;
-    /** The same thing happening again within a minute is one memory. */
-    private static final long SAME_EVENT = 60 * 20L;
     private static final float BADLY_HURT = 6.0F;
     private static final double METER_MAX = 10.0;
 
     private final BoryaEntity cat;
-    private final Map<Event.Kind, Long> lastEvent = new EnumMap<>(Event.Kind.class);
+    private final Repeats repeats = new Repeats();
     private Memory memory;
     private MemoryFile file;
+    /** The file is there but could not be opened. What it holds must not be lost to a memory of one evening. */
+    private boolean untouchable;
 
     public Alive(BoryaEntity cat) {
         this.cat = cat;
@@ -86,8 +85,9 @@ public final class Alive {
             try {
                 memory = file.load(seed);
             } catch (IOException unreadable) {
-                McFriend.LOGGER.warn("Borya: the memory file cannot be read, starting with an empty one", unreadable);
+                McFriend.LOGGER.warn("Borya: the memory file cannot be read, it stays as it is and today will not be kept", unreadable);
                 memory = new Memory(seed);
+                untouchable = true;
             }
             memory.usually(Temper.of(Settings.get().character));
         }
@@ -95,7 +95,7 @@ public final class Alive {
     }
 
     public void save() {
-        if (memory == null) return;
+        if (memory == null || untouchable) return;
         try {
             file.save(memory);
         } catch (IOException failed) {
@@ -107,6 +107,7 @@ public final class Alive {
     public void eraseAll() throws IOException {
         Memory old = memory();
         file.erase();
+        untouchable = false;
         memory = old.emptied();
         memory.step(now());
     }
@@ -153,11 +154,10 @@ public final class Alive {
     }
 
     public void event(Event.Kind kind, String thing, Player who) {
-        if (cat.level().isClientSide || memory() == null) return;
-        long tick = cat.level().getGameTime();
-        Long last = lastEvent.put(kind, tick);
-        if (last != null && tick - last < SAME_EVENT) return;
-        memory.write(kind, thing, who == null ? "" : who.getStringUUID(), who == null ? "" : who.getGameProfile().getName());
+        if (cat.level().isClientSide || memory() == null || memory.now() == null) return;
+        String id = who == null ? "" : who.getStringUUID();
+        if (repeats.again(kind, id, cat.level().getGameTime())) return;
+        memory.write(kind, thing, id, who == null ? "" : who.getGameProfile().getName());
     }
 
     public void hurt(DamageSource source) {

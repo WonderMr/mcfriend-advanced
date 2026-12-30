@@ -85,8 +85,7 @@ public final class BoryaChat {
         Answers.Intent intent = Answers.Intent.of(heard.clean());
         boolean model = CompanionAi.enabled(server) && (!Settings.get().throughHelper() || HelperLink.here().health().brain());
         if (intent != null && !(model && intent.notAlone(heard.clean()))) {
-            memory.initiative().answered();
-            say(borya, from, Answers.answer(intent, memory, who, lang));
+            answer(borya, from, intent, lang);
             return;
         }
         if (!model) {
@@ -100,20 +99,18 @@ public final class BoryaChat {
     private static void askModel(MinecraftServer server, ServerPlayer from, BoryaEntity borya, String question, Answers.Intent intent, Lang lang) {
         Memory memory = borya.alive().memory();
         String who = from.getStringUUID();
-        if (!PENDING.add(borya)) {
-            memory.hear(who, question);
-            return;
-        }
+        // While he is thinking about one phrase he does not answer another, but he does listen whether it tells of trouble.
+        boolean thinking = !PENDING.add(borya);
         Llm.Settings provider = Settings.get().forRequest();
         CompletableFuture<Boolean> trouble = !SecondLook.needed(question) ? CompletableFuture.completedFuture(false)
             : unlessBusy(() -> Llm.check(provider, SecondLook.PROMPT, SecondLook.question(question)))
                 .handle((verdict, failure) -> SecondLook.sawTrouble(verdict));
-        CompletableFuture<String> response = intent != null ? CompletableFuture.completedFuture(null)
+        CompletableFuture<String> response = thinking || intent != null ? CompletableFuture.completedFuture(null)
             : unlessBusy(() -> Llm.ask(provider, Persona.system(memory, who, lang), question));
 
         CompletableFuture.allOf(trouble, response).whenComplete((both, failure) ->
             server.execute(() -> {
-                PENDING.remove(borya);
+                if (!thinking) PENDING.remove(borya);
                 boolean real = trouble.join();
                 // Real trouble is not for the cat to keep.
                 if (!real) memory.hear(who, question);
@@ -125,13 +122,22 @@ public final class BoryaChat {
                 if (real || !CompanionAi.enabled(server) || !provider.equals(Settings.get().forRequest())
                         || server.getPlayerList().getPlayer(from.getUUID()) != from || !canAnswer(from, borya, range * range)) return;
                 if (intent != null) {
-                    memory.initiative().answered();
-                    say(borya, from, Answers.answer(intent, memory, who, lang));
+                    answer(borya, from, intent, lang);
                     return;
                 }
+                if (thinking) return;
                 if (failure != null) McFriend.LOGGER.warn("Боря: модель не ответила на обращение в чате");
                 say(borya, from, checked(failure == null ? response.join() : null, memory.temper(), lang));
             }));
+    }
+
+    private static void answer(BoryaEntity borya, ServerPlayer to, Answers.Intent intent, Lang lang) {
+        Memory memory = borya.alive().memory();
+        memory.initiative().answered();
+        String words = Answers.answer(intent, memory, to.getStringUUID(), lang);
+        // "I erased it" must be true for the file too, not only from the next saving of the world.
+        if (intent == Answers.Intent.FORGET_ALL || intent == Answers.Intent.FORGET_LAST) borya.alive().save();
+        say(borya, to, words);
     }
 
     private static CompletableFuture<String> unlessBusy(Supplier<CompletableFuture<String>> request) {

@@ -184,10 +184,12 @@ public final class Memory {
         return now == null ? List.of() : habits.formed(now.at());
     }
 
-    boolean takeDirty() {
-        boolean was = dirty;
+    boolean isDirty() {
+        return dirty;
+    }
+
+    void saved() {
         dirty = false;
-        return was;
     }
 
     int format() {
