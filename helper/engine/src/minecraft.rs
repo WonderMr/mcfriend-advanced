@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::download::{get, Progress};
+use crate::download::{get, is_whole, Progress};
 use crate::home::{write_whole, Home};
 
 pub const GAME: &str = "1.21.1";
@@ -86,7 +86,13 @@ pub async fn install(home: &Home, minecraft: &Path, the_mod: &Path, character: &
     }
     let mods = home.game().join("mods");
     let api = mods.join(FABRIC_API_FILE);
-    get(FABRIC_API_URL, &api, FABRIC_API_BYTES, FABRIC_API_SHA256.trim(), progress).await?;
+    let sha256 = FABRIC_API_SHA256.trim();
+    if !is_whole(&api, sha256).await {
+        // Not straight into the mods: the game would not start with half a file there.
+        let fresh = home.downloads().join(sha256);
+        get(FABRIC_API_URL, &fresh, FABRIC_API_BYTES, sha256, progress).await?;
+        std::fs::create_dir_all(&mods).and_then(|()| std::fs::rename(&fresh, &api)).map_err(|e| format!("{FABRIC_API_FILE}: {e}"))?;
+    }
     put_mod(&mods, the_mod)?;
     write_config(&home.game(), |config| {
         config["provider"] = json!("helper");
@@ -209,18 +215,24 @@ fn now() -> String {
 type Profiles = serde_json::Map<String, Value>;
 
 fn change_profiles(minecraft: &Path, copy: bool, change: impl Fn(&mut Profiles)) -> Result<(), String> {
+    let mut changed = Vec::new();
     for name in PROFILE_FILES {
-        let path = minecraft.join(name);
-        let Ok(text) = std::fs::read(&path) else { continue };
+        let text = match std::fs::read(minecraft.join(name)) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("{name} cannot be read, nothing was changed: {e}")),
+        };
         let mut all: Value = serde_json::from_slice(&text).map_err(|e| format!("{name} cannot be read, nothing was changed: {e}"))?;
         let profiles = all.get_mut("profiles").and_then(Value::as_object_mut).ok_or_else(|| format!("{name} has no list of profiles, nothing was changed"))?;
         change(profiles);
+        changed.push((name, text, serde_json::to_vec_pretty(&all).map_err(|e| e.to_string())?));
+    }
+    for (name, before, after) in changed {
         let kept = minecraft.join(format!("{name}{COPY}"));
         if copy && !kept.exists() {
-            std::fs::write(&kept, &text).map_err(|e| format!("a copy of {name}: {e}"))?;
+            std::fs::write(&kept, &before).map_err(|e| format!("a copy of {name}: {e}"))?;
         }
-        let fresh = serde_json::to_vec_pretty(&all).map_err(|e| e.to_string())?;
-        write_whole(&path, &fresh).map_err(|e| format!("{name}: {e}"))?;
+        write_whole(&minecraft.join(name), &after).map_err(|e| format!("{name}: {e}"))?;
     }
     Ok(())
 }
@@ -360,6 +372,14 @@ mod tests {
             assert!(add_profile(&minecraft, &home.game(), 0).is_err());
             assert_eq!(std::fs::read_to_string(minecraft.join("launcher_profiles.json")).unwrap(), strange);
         }
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_read_is_not_passed_over() {
+        let (_dir, home, minecraft) = launcher();
+        std::fs::create_dir(minecraft.join("launcher_profiles_microsoft_store.json")).unwrap();
+        assert!(add_profile(&minecraft, &home.game(), 0).unwrap_err().contains("nothing was changed"));
+        assert_eq!(std::fs::read_to_string(minecraft.join("launcher_profiles.json")).unwrap(), BEFORE);
     }
 
     #[test]

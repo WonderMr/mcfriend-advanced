@@ -122,7 +122,14 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
     let mut reply = request.send().await.and_then(reqwest::Response::error_for_status).map_err(|e| e.without_url().to_string())?;
     // A server that ignores the range sends the file from the beginning.
     let continues = have > 0 && reply.status() == reqwest::StatusCode::PARTIAL_CONTENT;
-    if !continues {
+    if continues {
+        let place = reply.headers().get(reqwest::header::CONTENT_RANGE).and_then(|range| range.to_str().ok());
+        if !place.is_some_and(|range| range.starts_with(&format!("bytes {have}-"))) {
+            // Another part of the file must not be glued to this one, and asking again would bring the same.
+            tokio::fs::remove_file(path).await.map_err(|e| e.to_string())?;
+            return Err("the server continued from another place".into());
+        }
+    } else {
         have = 0;
     }
     let mut file = tokio::fs::OpenOptions::new()
@@ -137,6 +144,8 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
         while let Some(part) = reply.chunk().await.map_err(|e| e.without_url().to_string())? {
             have += part.len() as u64;
             if have > bytes {
+                // This is another file, so there is nothing to continue.
+                tokio::fs::remove_file(path).await.map_err(|e| e.to_string())?;
                 return Err("the file is longer than it should be".to_string());
             }
             file.write_all(&part).await.map_err(|e| e.to_string())?;
@@ -149,6 +158,11 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
     file.flush().await.map_err(|e| e.to_string())?;
     outcome?;
     if have == bytes { Ok(()) } else { Err("the connection was cut".into()) }
+}
+
+/// The file is there and has exactly this content.
+pub async fn is_whole(path: &Path, sha256: &str) -> bool {
+    digest(path).await.is_ok_and(|sum| sum == sha256)
 }
 
 async fn digest(path: &Path) -> Result<String, String> {
@@ -251,6 +265,11 @@ mod tests {
 
     /// Gives `first` bytes on the first request and the rest later. Returns the ranges that were asked for.
     async fn shaky(content: &'static [u8], first: usize, ranges: bool) -> (String, Arc<Mutex<Vec<String>>>) {
+        serving(content, first, ranges, 0).await
+    }
+
+    /// The same, but the server continues `slip` bytes later than it was asked to.
+    async fn serving(content: &'static [u8], first: usize, ranges: bool, slip: usize) -> (String, Arc<Mutex<Vec<String>>>) {
         let door = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = format!("http://{}/file", door.local_addr().unwrap());
         let asked = Arc::new(Mutex::new(Vec::new()));
@@ -270,8 +289,14 @@ mod tests {
                     if head.trim().is_empty() { break }
                 }
                 log.lock().unwrap().push(range);
-                let part = if ranges { &content[from..] } else { content };
-                let status = if ranges && from > 0 { "206 Partial Content" } else { "200 OK" };
+                let continued = ranges && from > 0;
+                let from = if continued { from + slip } else { 0 };
+                let part = &content[from..];
+                let status = if continued {
+                    format!("206 Partial Content\r\ncontent-range: bytes {from}-{}/{}", content.len() - 1, content.len())
+                } else {
+                    "200 OK".into()
+                };
                 let head = format!("HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", part.len());
                 line.write_all(head.as_bytes()).await.unwrap();
                 let part = if turn == 0 { &part[..first.min(part.len())] } else { part };
@@ -305,6 +330,29 @@ mod tests {
         let stop = AtomicBool::new(false);
         get(&url, &path, 20, &sum(CONTENT), &quiet(&stop)).await.unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), CONTENT);
+    }
+
+    #[tokio::test]
+    async fn another_part_of_the_file_is_not_glued_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("f");
+        let (url, asked) = serving(CONTENT, 7, true, 3).await;
+        let stop = AtomicBool::new(false);
+        get(&url, &path, 20, &sum(CONTENT), &quiet(&stop)).await.unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), CONTENT);
+        assert_eq!(*asked.lock().unwrap(), ["", "bytes=7-", ""]);
+    }
+
+    #[tokio::test]
+    async fn a_longer_file_leaves_nothing_to_continue() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("f");
+        std::fs::write(&path, &CONTENT[..5]).unwrap();
+        let (url, _) = shaky(CONTENT, 100, true).await;
+        let stop = AtomicBool::new(false);
+        let client = reqwest::Client::new();
+        assert!(more(&client, &url, &path, 12, &quiet(&stop)).await.unwrap_err().contains("longer"));
+        assert!(!path.exists());
     }
 
     #[tokio::test]

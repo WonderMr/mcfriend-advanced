@@ -39,6 +39,7 @@ pub fn forget(provider: Provider) -> Result<(), String> {
     }
 }
 
+/// Tries every key, also after one that the system would not let go.
 pub fn forget_all() -> Result<(), String> {
-    [Provider::Openai, Provider::Anthropic, Provider::Google].into_iter().try_for_each(forget)
+    [Provider::Openai, Provider::Anthropic, Provider::Google].map(forget).into_iter().collect()
 }

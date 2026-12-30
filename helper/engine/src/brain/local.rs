@@ -65,7 +65,8 @@ impl LocalModel {
                 return Err(format!("the local model stopped: {status}"));
             }
             let health = self.line.http.get(format!("{}/health", self.line.address)).timeout(Duration::from_secs(2)).send().await;
-            if health.is_ok_and(|reply| reply.status().is_success()) {
+            // Somebody else may have taken the port in between; then our own server has ended.
+            if health.is_ok_and(|reply| reply.status().is_success()) && self.is_running() {
                 return Ok(());
             }
             tokio::time::sleep(Duration::from_millis(250)).await;
@@ -139,6 +140,10 @@ pub fn end_left_behind(program: &Path, note: &Path) {
 
 /// Ends the process with this number if it runs this very program, and waits until it is gone.
 pub fn end_process(pid: u32, program: &Path) {
+    // An old note may by chance name this very process.
+    if pid == std::process::id() {
+        return;
+    }
     let pid = Pid::from_u32(pid);
     let what = ProcessRefreshKind::nothing().with_exe(UpdateKind::Always);
     let Ok(mut system) = System::new_with_specifics(RefreshKind::nothing()) else { return };

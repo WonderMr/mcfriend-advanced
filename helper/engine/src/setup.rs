@@ -34,11 +34,12 @@ pub struct Size {
 }
 
 pub fn size(home: &Home, settings: &Settings) -> Result<Size, String> {
-    let missing: u64 = needed(settings)?.iter().filter(|item| ready(home, item).is_none()).map(|item| item.bytes).sum();
-    let half_done: u64 = std::fs::read_dir(home.downloads())
-        .map(|files| files.flatten().filter_map(|file| file.metadata().ok()).map(|m| m.len()).sum())
-        .unwrap_or(0);
-    let download = missing.saturating_sub(half_done);
+    let half_done = |item: &Item| std::fs::metadata(home.downloads().join(item.sha256)).map_or(0, |file| file.len());
+    let download = needed(settings)?
+        .iter()
+        .filter(|item| ready(home, item).is_none())
+        .map(|item| item.bytes.saturating_sub(half_done(item)))
+        .sum::<u64>();
     Ok(Size { download, disk: download + SPARE })
 }
 
@@ -87,6 +88,8 @@ pub async fn set_up(work: Work<'_>) -> Result<(), String> {
     }
     report(Step::Minecraft);
     minecraft::install(home, work.minecraft, work.the_mod, work.character, work.memory, &Progress { report: &|_| {}, stop }).await?;
+    // What is left there belongs to a choice that was changed.
+    let _ = std::fs::remove_dir_all(home.downloads());
     report(Step::Done);
     Ok(())
 }
@@ -103,8 +106,9 @@ pub fn end_running(home: &Home, program: &Path) {
 
 /// Removes everything that was put on this computer. Gives back where the worlds are now, if they were kept.
 pub fn remove(home: &Home, with_worlds: bool) -> Result<Removed, String> {
-    let worlds = minecraft::uninstall(home, with_worlds)?;
-    Ok(Removed { worlds, keys_left: keys::forget_all().is_err() })
+    // The keys go first: they must not stay when a file is in use and the rest has to be repeated.
+    let keys_left = keys::forget_all().is_err();
+    Ok(Removed { worlds: minecraft::uninstall(home, with_worlds)?, keys_left })
 }
 
 #[derive(Debug, Serialize)]
@@ -138,6 +142,8 @@ mod tests {
         assert_eq!(whole, catalog::EARS.bytes + catalog::VOICE.bytes);
         std::fs::create_dir_all(home.downloads()).unwrap();
         std::fs::write(home.downloads().join(catalog::EARS.sha256), vec![0; 1000]).unwrap();
+        // Half of a model that is not chosen any more does not make the chosen ones smaller.
+        std::fs::write(home.downloads().join(catalog::QWEN.sha256), vec![0; 5000]).unwrap();
         assert_eq!(size(&home, &Settings::default()).unwrap().download, whole - 1000);
     }
 
