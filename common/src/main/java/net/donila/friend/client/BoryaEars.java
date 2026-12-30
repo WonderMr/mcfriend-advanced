@@ -25,6 +25,8 @@ public final class BoryaEars {
 
     private static KeyMapping key;
     private static CompletableFuture<Void> opened;
+    /** The words before: while the microphone still opens for them, it cannot open for the next ones. */
+    private static CompletableFuture<Void> before = CompletableFuture.completedFuture(null);
     private static int heldTicks;
     private static int ticks;
 
@@ -45,8 +47,10 @@ public final class BoryaEars {
         keepHelperAwake();
         if (game.player == null) return;
         boolean down = key.isDown() && game.screen == null;
-        if (down && opened == null && heldTicks == 0) begin(game);
-        if (down) heldTicks++;
+        if (down && before.isDone()) {
+            if (heldTicks == 0) begin(game);
+            heldTicks++;
+        }
         if (opened != null) {
             if (game.screen != null) cancel();
             else if (!down || heldTicks >= LONGEST_TICKS) finish(game);
@@ -68,6 +72,10 @@ public final class BoryaEars {
     private static void begin(Minecraft game) {
         HelperLink helper = HelperLink.here();
         Lang lang = lang(game);
+        if (!Platform.get().canSendToServer(SpokenWords.TYPE)) {
+            tell(game, lang.pick("На этом сервере Бори нет", "Borya is not on this server", "Boria no está en este servidor"));
+            return;
+        }
         if (helper.door() == null) {
             tell(game, lang.pick("Чтобы говорить голосом, нужен помощник «Боря». Пока можно писать в чат: Боря, привет",
                 "To talk aloud you need the Borya helper. For now write in the chat: Borya, hello",
@@ -86,10 +94,11 @@ public final class BoryaEars {
 
     private static void finish(Minecraft game) {
         CompletableFuture<Void> was = opened;
+        before = was;
         opened = null;
         // The key may be released before the microphone has opened.
         was.thenCompose(open -> HelperLink.here().heard()).whenComplete((heard, failure) -> game.execute(() -> {
-            if (game.player == null) return;
+            if (game.player == null || !Platform.get().canSendToServer(SpokenWords.TYPE)) return;
             Lang lang = lang(game);
             if (failure != null || heard.problem() != null) {
                 tell(game, problem(failure != null ? "no_microphone" : heard.problem(), lang));
@@ -104,6 +113,7 @@ public final class BoryaEars {
 
     private static void cancel() {
         if (opened == null) return;
+        before = opened;
         opened.thenCompose(open -> HelperLink.here().forget());
         opened = null;
     }

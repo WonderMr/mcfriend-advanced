@@ -24,9 +24,8 @@ public record SpokenWords(String text) implements CustomPacketPayload {
         Platform.get().network().c2s(TYPE, CODEC);
         Platform.get().network().onServer(TYPE, (said, context) -> context.server().execute(() -> {
             long now = System.nanoTime();
-            Long last = LAST.get(context.player().getUUID());
-            if (last != null && now - last < PAUSE_NANOS) return;
-            LAST.put(context.player().getUUID(), now);
+            LAST.values().removeIf(last -> now - last >= PAUSE_NANOS);
+            if (LAST.putIfAbsent(context.player().getUUID(), now) != null) return;
             BoryaChat.onSpeech(context.player(), said.text());
         }));
         Platform.get().events().serverStopped(server -> LAST.clear());

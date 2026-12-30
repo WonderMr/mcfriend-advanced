@@ -100,6 +100,15 @@ public final class AliveCommand {
     private static int erase(CommandSourceStack source) {
         BoryaEntity cat = cat(source);
         if (cat == null) return 0;
+        ServerPlayer player = source.getPlayer();
+        boolean owner = source.hasPermission(2) || player.server.isSingleplayerOwner(player.getGameProfile());
+        if (!owner && cat.sharedCompanion() && cat.alive().memory().knowsOthers(player.getStringUUID())) {
+            source.sendFailure(Component.literal(lang(source).pick(
+                "Этот кот общий и помнит не только тебя. Стереть всё может хозяин мира, а «/borya-memory forget» сотрёт то, что кот помнит о тебе.",
+                "This cat is shared and remembers others too. Only the owner of the world can erase everything; /borya-memory forget erases what he remembers about you.",
+                "Este gato es de todos y también recuerda a otros. Solo el dueño del mundo puede borrarlo todo; /borya-memory forget borra lo que recuerda de ti.")));
+            return 0;
+        }
         try {
             cat.alive().eraseAll();
         } catch (IOException failed) {

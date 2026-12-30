@@ -51,7 +51,7 @@ public final class BubbleHud {
         if (player == null) return;
         listener = new WeakReference<>(player);
         carryText = speech.text();
-        carryUntil = player.tickCount + Math.max(24, Math.min(240, 10 + Math.round(carryText.length() * 3.2F)));
+        carryUntil = player.tickCount + Math.max(24, Math.min(600, 10 + Math.round(carryText.length() * 3.2F)));
         BoryaVoice.speak(player, speech.text(), speech.mood());
     }
 

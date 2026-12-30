@@ -70,7 +70,7 @@ public final class Alive {
     public static void register() {
         Platform.get().events().livingDamaged((hurt, source, base, taken, blocked) -> {
             if (hurt instanceof ServerPlayer player && player.isAlive() && player.getHealth() <= BADLY_HURT) {
-                player.serverLevel().getEntities(ModEntities.BORYA, cat -> cat.isAlive() && cat.distanceTo(player) <= MEETS_WITHIN)
+                player.serverLevel().getEntities(ModEntities.BORYA, cat -> cat.isAlive() && cat.allowsControl(player) && cat.distanceTo(player) <= MEETS_WITHIN)
                     .forEach(cat -> cat.alive().event(Event.Kind.FEAR_FOR_YOU, "", player));
             }
         });
@@ -117,11 +117,12 @@ public final class Alive {
         Memory memory = memory();
         memory.step(now());
         noticeCreature(memory);
-        ServerPlayer near = level.getEntitiesOfClass(ServerPlayer.class, cat.getBoundingBox().inflate(MEETS_WITHIN),
+        List<ServerPlayer> around = level.getEntitiesOfClass(ServerPlayer.class, cat.getBoundingBox().inflate(MEETS_WITHIN),
             player -> player.isAlive() && !player.isSpectator() && cat.allowsControl(player))
-            .stream().min(java.util.Comparator.comparingDouble(cat::distanceToSqr)).orElse(null);
-        if (near == null) return;
-        memory.meet(near.getStringUUID(), near.getGameProfile().getName());
+            .stream().sorted(java.util.Comparator.comparingDouble(cat::distanceToSqr)).toList();
+        if (around.isEmpty()) return;
+        around.forEach(player -> memory.meet(player.getStringUUID(), player.getGameProfile().getName()));
+        ServerPlayer near = around.get(0);
         if (cat.distanceTo(near) <= TALKS_WITHIN && !cat.bubble().say()) speakFirst(memory, near);
     }
 
@@ -235,7 +236,7 @@ public final class Alive {
     private Now.Gaze gaze(ServerLevel level) {
         if (cat.isSleeping()) return Now.Gaze.NOTHING;
         Entity at = cat.eyes().who2();
-        if (at != null && at.isAlive() && at != cat && cat.distanceTo(at) <= SIGHT) {
+        if (at != null && at.isAlive() && at != cat && at.level() == level && cat.distanceTo(at) <= SIGHT) {
             Now.Gaze.Kind kind = at instanceof Player player
                 ? cat.allowsControl(player) ? Now.Gaze.Kind.YOU : Now.Gaze.Kind.PLAYER : Now.Gaze.Kind.CREATURE;
             return new Now.Gaze(kind, at.getName().getString(), Math.round(cat.distanceTo(at)));
