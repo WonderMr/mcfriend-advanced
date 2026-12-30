@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 /**
  * Talking to the cat: hold the key, say it, let go. The microphone is open only while the key is down.
  *
- * <p>Also keeps the helper awake while the game runs, and starts it with the game.
+ * <p>Also keeps the helper awake while the game runs, starts it with the game and again if it is gone.
  */
 @ClientOnly
 public final class BoryaEars {
@@ -27,7 +27,6 @@ public final class BoryaEars {
     private static CompletableFuture<Void> opened;
     private static int heldTicks;
     private static int ticks;
-    private static boolean started;
 
     private BoryaEars() {
     }
@@ -61,15 +60,9 @@ public final class BoryaEars {
         HelperLink helper = HelperLink.here();
         boolean settled = helper.health().ears() && helper.health().voice();
         if (ticks++ % (settled ? ASK_SELDOM : ASK_OFTEN) != 0) return;
-        if (!started) {
-            started = true;
-            // Only one that is not there yet; a running one keeps running.
-            helper.refresh().thenAccept(now -> {
-                if (helper.door() == null && helper.start()) McFriend.LOGGER.info("Боря: запускаю помощника");
-            });
-        } else {
-            helper.refresh();
-        }
+        helper.wake().thenAccept(started -> {
+            if (started) McFriend.LOGGER.info("Боря: запускаю помощника");
+        });
     }
 
     private static void begin(Minecraft game) {

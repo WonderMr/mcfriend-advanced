@@ -30,6 +30,7 @@ public final class HelperLink {
     private static final Gson GSON = new Gson();
     private static final Duration PATIENCE = Duration.ofSeconds(30);
     private static final long LOOK_AGAIN_NANOS = Duration.ofSeconds(2).toNanos();
+    private static final long START_AGAIN_NANOS = Duration.ofMinutes(1).toNanos();
     private static final HelperLink HERE = new HelperLink(home());
 
     private final Path home;
@@ -42,6 +43,9 @@ public final class HelperLink {
     private volatile Health health = Health.AWAY;
     private volatile Door door;
     private volatile long looked = System.nanoTime() - LOOK_AGAIN_NANOS;
+    /** Somebody answered at the last look. One that is still reading its models answers too. */
+    private volatile boolean there;
+    private volatile long started = System.nanoTime() - START_AGAIN_NANOS;
 
     public HelperLink(Path home) {
         this.home = home;
@@ -113,6 +117,7 @@ public final class HelperLink {
     public CompletableFuture<Health> refresh() {
         Door to = door();
         if (to == null) {
+            there = false;
             health = Health.AWAY;
             return CompletableFuture.completedFuture(health);
         }
@@ -122,8 +127,25 @@ public final class HelperLink {
                 JsonObject said = GSON.fromJson(ok(reply).body(), JsonObject.class);
                 return new Health(flag(said, "ears"), flag(said, "voice"), flag(said, "brain"));
             })
-            .exceptionally(failure -> Health.AWAY)
-            .thenApply(now -> health = now);
+            .handle((now, failure) -> {
+                there = failure == null;
+                return health = there ? now : Health.AWAY;
+            });
+    }
+
+    /**
+     * Looks how the helper is, and starts it when nobody answers. The note with its address is no sign of life: a helper
+     * that was killed, or a computer that was switched off, leaves it behind.
+     *
+     * @return true when it has just been started
+     */
+    public CompletableFuture<Boolean> wake() {
+        return refresh().thenApply(now -> {
+            long time = System.nanoTime();
+            if (there || time - started < START_AGAIN_NANOS) return false;
+            started = time;
+            return start();
+        });
     }
 
     /** Opens the microphone. It closes on {@link #heard}, on {@link #forget} and by itself after 20 seconds. */

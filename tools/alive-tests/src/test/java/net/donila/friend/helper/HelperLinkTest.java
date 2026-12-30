@@ -19,6 +19,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class HelperLinkTest {
@@ -127,5 +129,35 @@ class HelperLinkTest {
         assertFalse(new HelperLink(home).start());
         Files.writeString(home.resolve("installed.json"), "{\"app\":{}}");
         assertFalse(new HelperLink(home).start());
+    }
+
+    /** A program that writes a line every time it is started. */
+    private Path installed() throws Exception {
+        Path starts = home.resolve("starts");
+        Path app = home.resolve("borya");
+        Files.writeString(app, "#!/bin/sh\necho \"$1\" >> '" + starts + "'\n");
+        assertTrue(app.toFile().setExecutable(true));
+        Files.writeString(home.resolve("installed.json"), "{\"app\":\"" + app + "\"}");
+        return starts;
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void aHelperThatLeftOnlyItsAddressBehindIsStartedAgain() throws Exception {
+        Path starts = installed();
+        HelperLink link = running();
+        helper.stop(0);
+        assertTrue(link.wake().join());
+        for (int i = 0; i < 100 && Files.notExists(starts); i++) Thread.sleep(20);
+        assertEquals("--background", Files.readString(starts).strip());
+        assertFalse(link.wake().join(), "it needs time to start");
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void aHelperThatAnswersIsLeftAlone() throws Exception {
+        installed();
+        answers("/health", 200, "{\"ears\":false,\"voice\":false,\"brain\":false}");
+        assertFalse(running().wake().join(), "still reading its models");
     }
 }
