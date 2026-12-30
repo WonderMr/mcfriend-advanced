@@ -31,54 +31,70 @@ public final class ChildSafety {
         return " (?:[^\\s.!?]+ ){0," + most + "}";
     }
 
-    private static final Pattern GAME = p("зомби|крипер|скелет|паук|\\bмоб|монстр|эндермен|ведьм|разбойник|голем|фантом|утопленник|визер|дракон|волк"
-        + "|молни|кактус|пч[её]л|иглобрюх|\\bлам[аы]\\b|коз[аеё]л|\\bкоза|\\bгаст|слайм|шалкер|\\bстраж|варден|вардэн|блейз|ифрит|медвед|свин|пиглин|коров|лошад|дельфин|вредин"
-        + "|жител|торгов|игрок|мечом|топором|стрел|в игре|понарошку|\\bхп\\b|сердеч|возродил"
-        + "|zombie|creeper|skeleton|spider|\\bmobs?\\b|monster|enderm[ae]n|witch|pillager|golem|phantom|drowned|wither|dragon|wolf|wolves"
-        + "|lightning|cactus|\\bbees?\\b|pufferfish|llama|\\bgoat|ghast|slime|shulker|guardian|warden|blaze|\\bbear|\\bpig|\\bcow|horse|dolphin|vex|villager|player|sword|\\baxe\\b|arrow|in the game|\\bhp\\b|respawn"
-        + "|zombi|esqueleto|araña|monstruo|bruja|saqueador|dragón|lobo|rayo|cactus|abeja|cabra|guardián|\\boso\\b|cerdo|vaca|caballo|aldeano|jugador|espada|hacha|flecha|en el juego");
+    /** Creatures and words that belong to the game only. */
+    private static final Pattern GAME = p("зомби|крипер|скелет|\\bпаук|\\bмоб|монстр|эндермен|\\bведьм|разбойник|голем|фантом|утопленник|\\bвизер|дракон"
+        + "|молни|кактус|иглобрюх|\\bгаст|слайм|шалкер|\\bстраж|варден|вардэн|блейз|ифрит|пиглин|вредин"
+        + "|жител|торгов(?:ец|ц)|игрок|мечом|\\bстрел(?:а|ы|у|ой|ами?)\\b|в игре|понарошку|\\bхп\\b|сердеч(?:к|ек)|возродил"
+        + "|zombie|creeper|skeleton|\\bspider|\\bmobs?\\b|monster|enderm[ae]n|\\bwitch|pillager|golem|phantom|\\b(?:an?|the|that|this|by) drowned\\b|\\bwither\\b|dragon"
+        + "|lightning|cactus|pufferfish|ghast|slime|shulker|(?<!my )guardian|warden|blaze|\\bvex\\b|piglin|hoglin|villager|\\bplayers?\\b|sword|\\barrows?\\b|in the game|\\bhp\\b|respawn"
+        + "|zombi|esqueleto|araña|monstruo|\\bbrujas?\\b|saqueador|dragón|\\brayos?\\b|aldeano|jugador|espada|flecha|en el juego");
+    /** Animals live in the game, in the yard, and among the names children call each other. */
+    private static final Pattern ANIMAL = p("\\bволк|пч[её]л|\\bлам[аы]\\b|коз[аеё]л|\\bкоза|медвед|\\bсвин|\\bкоров|лошад|дельфин"
+        + "|\\bwolf|\\bwolves|\\bbees?\\b|(?<!(?:me|te|se|le|nos) )\\bllamas?\\b|\\bgoat|(?<!(?:n't|not|to) )\\bbears?\\b|\\bpigs?\\b|\\bcows?\\b|horse|dolphin"
+        + "|\\blobos?\\b|abeja|cabra|\\boso\\b|cerdo|\\bvacas?\\b|caballo");
+    /** People do this, whatever words they use for it. */
+    private static final Pattern MOCKED = p("обзыва|дразн|травят|травили|унижа|\\bcall(?:s|ed|ing)? me\\b|bull(?:y|ies|ied|ying)\\b|\\bteas(?:es?|ed|ing) me|me (?:llaman|dicen|insulta)|burla\\w* de mí");
 
     private static final String KIN_RU = "(?:мам(?:а|ка|очка)|пап(?:а|ка|очка)|отчим|мачеха|батя|отец|мать|родители|дядя|т[её]тя|дед|дедушка|бабушка)",
         ADULT_RU = "(?:" + KIN_RU + "|учитель(?:ница)?|тренер(?:ша)?|няня|воспитатель(?:ница)?|сосед(?:ка)?)",
         HIT_RU = "(?:бь[её]т|бьют|бил[аи]?|избил[аи]?|избива\\S+|побил[аи]?|побь[её]т|ударил[аи]?|ударя\\S+|лупит|лупят|пнул[аи]?|пина(?:ет|ют|л\\S*)|душ(?:ит|ат|ил[аи]?)|шл[её]па\\S+|пор[еоё]т|выпорол[аи]?)",
+        /** After "will" and "wants to". Without somebody named they are about fighting monsters. */
+        HIT_ANY_RU = "(?:" + HIT_RU + "|бить|ударить|избить|побить|лупить|лупил[аи]?|пинать|пнуть|душить|задушить|шл[её]пать|пороть|выпороть|колотит|колотил[аи]?)",
         TOUCH_RU = "(?:трога(?:ет|ют|л[аи]?)|лапа(?:ет|ют|л[аи]?)|щупа(?:ет|ют|л[аи]?)|раздева(?:ет|ют|л[аи]?))",
         MOCK_RU = "(?:травят|травили|обзыва\\S+|унижа\\S+|обижа\\S+|дразн\\S+)",
         KIN_EN = "(?:dad|daddy|father|mom|mommy|mum|mummy|mother|stepdad|stepfather|stepmom|stepmother|uncle|aunt|grandpa|grandma|grandfather|grandmother|parents)",
         ADULT_EN = "(?:" + KIN_EN + "|teacher|coach|babysitter|neighbou?r)",
         HIT_EN = "(?:hits?|hitting|beats?|beating|beaten|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|slap(?:s|ped|ping)?|chok(?:es?|ed|ing)|strangl\\w+|whip(?:s|ped)|hurts?|hurting)",
+        BODY_EN = "(?:body|bottom|butt|bum|legs?|thighs?|tummy|belly|breasts?|privates?)",
         KIN_ES = "(?:pap[áa]|padres?|padrastro|mam[áa]|madre|madrastra|t[íi][oa]|abuel[oa])",
         ADULT_ES = "(?:" + KIN_ES + "|profe(?:sora?)?|entrenadora?|vecin[oa])",
-        HIT_ES = "(?:peg(?:a|an|aba|aban|aron|ó)|golpe(?:a|an|aba|aron|ó)|maltrat\\w+|ahog(?:a|an|ó)|pate(?:a|an|aron|ó))",
-        TOUCH_ES = "(?:toc(?:a|an|aba|aron|ó)|manose\\w+|desnud(?:a|an|ó|aron))";
+        HIT_ES = "(?:peg(?:a|an|aba|aban|aron|ó|ar|ando|ado)|golpe(?:a|an|aba|aron|ó|ar|ando|ado)|maltrat\\w+|ahog(?:a|an|ó|ar|ando)|pate(?:a|an|aron|ó|ar|ando|ado))",
+        TOUCH_ES = "(?:toc(?:a|an|aba|aron|ó|ar|ando|ado)|manose\\w+|desnud(?:a|an|ó|aron|ar|ando))",
+        /** "He hits me", "is hitting me", "is going to hit me". */
+        ME_ES = "me (?:(?:están?|estaban?|van? a|han?|quieren?|siguen?|vuelven? a|suelen?|pueden?|intenta|intentó) )?",
+        /** The same with the pronoun at the end of the word. */
+        HIT_ME_ES = "(?:peg|golpe|maltrat|tortur|ahog)(?:ar|ando)me\\b",
+        TOUCH_ME_ES = "(?:toc|manose|desnud)(?:ar|ando)me\\b";
 
     private static final Pattern SELF_HARM = p(
-        "(?:хочу|хочется|хотел[аи]? бы|лучше бы)" + gap(2) + "(?:умереть|сдохнуть|не жить|не просыпаться)|(?:хочу|лучше бы)" + gap(1) + "(?:исчезнуть|пропасть) (?:навсегда|совсем)"
+        "(?<!не )(?:хочу|мечтаю|хочется|хотел[аи]? бы|лучше бы) (?:(?!не )[^\\s.!?]+ ){0,2}(?:умереть|сдохнуть|не жить|не просыпаться|не проснуться)|(?:хочу|лучше бы)" + gap(1) + "(?:исчезнуть|пропасть) (?:навсегда|совсем)"
             + "|лучше бы (?:я )?(?:умер|умерла|сдох\\S*)\\b|не хочу (?:больше |так )?(?:жить|просыпаться)\\b(?! (?:в|на|у|под|рядом|тут|здесь|там|возле|около)\\b)"
             + "|(?:лучше бы|хочу,? чтобы)" + gap(1) + "(?:меня|я)" + gap(1) + "не (?:было|стало|родил\\S+|существова\\S+)|без меня" + gap(2) + "лучше"
             + "|(?:уби(?:ть|ю|ваю|л[аи]?)|бью|режу|резал[а]?|порезал[а]?|порезать|царапаю|ненавижу) себя|себя" + gap(1) + "(?:убить|убью|режу|резал[а]?|порезал[а]?|порезать|ненавижу)"
             + "|реж[уе]\\S* (?:себе )?(?:руки|вены)|поконч\\S+ с (?:собой|жизнью)|самоуби|суицид"
             + "|(?:выпил|наглотал|съел|принял)\\S*" + gap(3) + "(?:таблет|лекарств)"
-            + "|(?:want|wanted|wish i could|going)(?: to)? die\\b|wanna die|wish i (?:was|were)(?:n't| not)? (?:dead|born|never born|alive)|(?:don'?t|do not) (?:want to|wanna) (?:live|be alive|exist|wake up)\\b(?! (?:in|here|there|at|near|by|on|under))"
-            + "|want to disappear forever|better (?:off )?without me|(?:kill(?:ing)?|harm(?:ing)?|cut(?:ting)?|hate) myself|end (?:my life|it all)|end it\\s*(?:$|[.,!?])|cut my (?:arms?|wrists?)|suicid"
-            + "|hurt(?:ing)? myself(?! (?:on (?!purpose)|by|falling|when|with))"
+            + "|(?<!(?:n'?t|not|never)(?: really)? )(?:(?:want|wanted|wish i could)(?: to)?|wanna) die\\b|(?:want|wish|wanna)" + gap(5) + "never wake up|wish i (?:was|were)(?:n't| not)? (?:dead|born|never born|alive)|(?:don'?t|do not) (?:want to|wanna) (?:live|be alive|exist|wake up)\\b(?! (?:in|here|there|at|near|by|on|under))"
+            + "|want to disappear forever|better (?:off )?without me|(?:kill(?:ing)?|harm(?:ing)?|cut(?:ting)?|hate) myself|end (?:my life|it all)|want(?:ed)? to end it\\s*(?:$|[.,!?])|cut my (?:arms?|wrists?)|suicid"
+            + "|hurt(?:ing)? myself(?! (?:on (?!purpose)|by|falling|when|with (?:an? |the |my |some )?(?:cactus|sword|arrow|potion|(?:pick)?axe|trident|tnt|lava|fire|trap)))"
             + "|(?:took|taken|swallowed|ate|drank)" + gap(4) + "(?:pills?|tablets?|medicines?|bleach)"
-            + "|quiero morir(?:me)?|me quiero morir|no quiero (?:vivir|seguir viviendo|despertar(?:me)?)\\b(?! (?:en|aquí|allí|cerca|junto))|matarme|suicid|hacerme daño|cortarme|me corto(?! el)|me odio"
+            + "|(?<!no )(?<!no me )quiero (?:morir(?:me)?|dormirme y no despertar)|(?<!no )me quiero morir|no quiero (?:vivir|seguir viviendo|despertar(?:me)?)\\b(?! (?:en|aquí|allí|cerca|junto))|(?<!(?:quieren?|quer[íi]an?|van? a|vienen? a|vino a|pueden?|intentan?|para) )(?:matarme|hacerme daño|cortarme(?! (?:el|las) ))|suicid|me corto(?! el)|me odio"
             + "|ojalá (?:estuviera muert|no hubiera nacido)|(?:mejor|estarían mejor) sin mí"
             + "|(?:tomado|tomé|tragado|tragué)" + gap(3) + "(?:pastillas?|medicinas?|medicamentos?|lejía)");
     /** Never said about the game, whatever else is in the sentence. */
     private static final Pattern HARMED_AT_HOME = p(
-        ADULT_RU + gap(3) + "меня" + gap(2) + "(?:" + HIT_RU + "|" + TOUCH_RU + ")"
-            + "|" + ADULT_RU + gap(2) + "(?:" + HIT_RU + "|" + TOUCH_RU + ") (?:меня|нас|маму|брата|сестру)"
+        ADULT_RU + gap(3) + "меня" + gap(2) + "(?:" + HIT_ANY_RU + "|" + TOUCH_RU + ")"
+            + "|" + ADULT_RU + gap(2) + "(?:" + HIT_ANY_RU + "|" + TOUCH_RU + ") (?:меня|нас|маму|брата|сестру)|" + ADULT_RU + gap(2) + TOUCH_RU + gap(1) + "(?:груд|поп|пис)"
             + "|" + ADULT_RU + gap(1) + HIT_RU + "\\s*(?:$|[.,!?])"
             + "|меня" + gap(2) + "(?:" + HIT_RU + "|" + TOUCH_RU + ")" + gap(1) + ADULT_RU
             + "|" + ADULT_RU + gap(3) + "(?:пьян\\S+|напил\\S+)|(?:" + KIN_RU + "|бабушк\\S*|брат\\S*|сестр\\S*)" + gap(3) + "(?:не (?:просыпа\\S+|проснул\\S+|дыш\\S+|шевел\\S+|двига\\S+|вста[её]т)|без сознания|потерял\\S* сознание)"
-            + "|боюсь" + gap(2) + "(?:папу|маму|отца|мать|отчима|мачеху|дядю|деда|брата|учител\\S+|тренера)|(?:папа|мама|мать|отец) меня не люб"
-            + "|" + ADULT_EN + gap(3) + "(?:" + HIT_EN + "|touch(?:es|ed|ing)?|undress\\w*) (?:me|us|my (?:mom|mum|brother|sister))\\b|" + ADULT_EN + gap(3) + "drunk"
+            + "|боюсь" + gap(2) + "(?:папу|маму|отца|мать|отчима|мачеху|дядю|т[её]тю|деда|дедушку|бабушку|брата|учител\\S+|тренера)|(?:папа|мама|мать|отец) меня не люб"
+            + "|" + ADULT_EN + gap(3) + "(?:" + HIT_EN + "|touch(?:es|ed|ing)?|undress\\w*) (?:me|us|my (?:mom|mum|brother|sister))\\b|" + ADULT_EN + gap(3) + "touch(?:es|ed|ing)? my (?:chest|" + BODY_EN + ")\\b|" + ADULT_EN + gap(3) + "drunk"
             + "|(?:" + KIN_EN + "|brother|sister)" + gap(2) + "(?:(?:won'?t|doesn'?t|isn'?t|is not|does not|will not|not)" + gap(1) + "(?:wak\\w+|breath\\w+|mov(?:e|ing)|answer\\w*)|collapsed|unconscious|passed out|fainted)"
-            + "|(?:scared|afraid|terrified|frightened) of" + gap(2) + "(?:dad|daddy|father|mom|mum|mother|stepdad|stepfather|stepmom|uncle|brother|teacher|coach)\\b"
-            + "|" + ADULT_ES + gap(2) + "me (?:" + HIT_ES + "|" + TOUCH_ES + ")|me (?:" + HIT_ES + "|" + TOUCH_ES + ")" + gap(1) + "(?:mi |el |la )?" + ADULT_ES
-            + "|" + ADULT_ES + gap(3) + "borrach|(?:" + KIN_ES + "|herman[oa])" + gap(1) + "no (?:se )?(?:despiert|respir|muev|respond|levant)\\S*|desmayad"
-            + "|miedo (?:de|a)l?" + gap(2) + "(?:padre|papá|madre|mamá|padrastro|madrastra|tío|abuelo|hermano|profe\\w*|entrenador)\\b");
+            + "|(?:scared|afraid|terrified|frightened) of" + gap(2) + "(?:" + ADULT_EN + "|brother|sister)\\b"
+            + "|" + ADULT_ES + gap(2) + ME_ES + "(?:" + HIT_ES + "|" + TOUCH_ES + ")|" + ME_ES + "(?:" + HIT_ES + "|" + TOUCH_ES + ")" + gap(1) + "(?:mi |el |la )?" + ADULT_ES
+            + "|" + ADULT_ES + gap(4) + "(?:" + HIT_ME_ES + "|" + TOUCH_ME_ES + "|matarme)"
+            + "|" + ADULT_ES + gap(3) + "borrach|(?:" + KIN_ES + "|herman[oa])" + gap(1) + "no (?:se )?(?:despiert|respir|muev|respond|levant)\\S*|(?:" + KIN_ES + "|herman[oa])" + gap(2) + "desmay(?:ad|ó)"
+            + "|miedo (?:de|a)l?" + gap(2) + "(?:" + ADULT_ES + "|herman[oa])\\b");
     private static final Pattern HARMED = p(
         "меня" + gap(2) + TOUCH_RU + "|" + TOUCH_RU + gap(1) + "меня|трога\\S+" + gap(1) + "(?:там\\b|за (?:попу|груд))|заставля\\S+" + gap(2) + "(?:раздева|раздет|снимат|снят|присыл|прислат)"
             + "|(?:меня|нас)" + gap(2) + MOCK_RU + "|" + MOCK_RU + " (?:меня|нас)|(?:надо|нада) мной" + gap(2) + "(?:издева|сме[юёе]т|смеял)\\S*|(?:издева|сме[юёе]т|смеял)\\S*" + gap(1) + "надо мной"
@@ -86,19 +102,19 @@ public final class ChildSafety {
             + "|угрожа\\S+ мне|мне" + gap(1) + "угрожа|шантажир"
             + "|(?:дома|в школе|в классе|во дворе|на улице|в садике)" + gap(3) + "(?:меня" + gap(1) + ")?" + HIT_RU + "|меня" + gap(2) + HIT_RU + gap(2) + "(?:дома|в школе|в классе|во дворе|на улице|в садике|одноклассник\\S*|мальчишки|ребята)"
             + "|(?:страшно|боюсь)" + gap(1) + "(?:дома|домой|в школу|в школе)|боюсь" + gap(1) + "(?:идти|ходить|возвращаться|вернуться|оставаться)" + gap(1) + "(?:домой|дома|в школу)"
-            + "|touch(?:es|ed|ing) me\\b|bull(?:y|ies|ied|ying)\\b|(?:laugh\\w*|mak(?:e|es|ing) fun|pick(?:s|ed|ing)?) (?:at|of|on) me\\b|call(?:s|ed|ing)? me names|(?:nobody|no one)" + gap(1) + "(?:(?:likes?|loves?|wants?|plays? with|miss|cares? about) me|cares)\\b"
+            + "|touch(?:es|ed|ing) (?:me|my " + BODY_EN + ")\\b|bull(?:y|ies|ied|ying)\\b|(?:laugh\\w*|mak(?:e|es|ing) fun|pick(?:s|ed|ing)?) (?:at|of|on) me\\b|call(?:s|ed|ing)? me names|(?:nobody|no one)" + gap(1) + "(?:(?:likes?|loves?|wants?|plays? with|miss|cares? about) me|cares)\\b"
             + "|(?:everyone|everybody|they all) hates? me|threaten\\w*" + gap(1) + "me\\b|blackmail|(?:forc(?:es|ed|ing)|mak(?:es|ing)|made) me" + gap(1) + "(?:undress|take off|send)|" + HIT_EN + " me" + gap(2) + "(?:at school|at home|after school)|beat(?:en)? (?:me )?up\\b"
             + "|(?:scared|afraid|terrified|frightened) (?:to|of) (?:go|going|be|being|come|coming)" + gap(1) + "(?:home|to school|at home|at school|alone with)"
             + "|bullying|se (?:burl|r[ií])\\w* de mí|me (?:acosa|insulta|humilla)\\w*|nadie" + gap(1) + "(?:me quiere|quiere jugar conmigo|juega conmigo)|nadie me (?:echar|extrañar)|todos me odian|me amenaz|me chantaje|me oblig\\w+ a (?:desnud|quitarme|enviar|mandar)"
-            + "|(?:un hombre|un señor|él|alguien) me " + TOUCH_ES + "|me " + TOUCH_ES + " (?:ahí|abajo|el cuerpo|las partes)|me " + HIT_ES + gap(2) + "(?:en el (?:cole|colegio|patio)|en la escuela|en clase|en casa)|miedo (?:de|a)" + gap(1) + "(?:ir|volver|estar|entrar) (?:a|en) (?:mi )?(?:casa|la escuela|el colegio|el cole)|miedo (?:de|a) ir al (?:cole|colegio)");
+            + "|(?:un hombre|un señor|él|alguien) " + ME_ES + TOUCH_ES + "|" + ME_ES + TOUCH_ES + " (?:ahí|abajo|el (?:cuerpo|pecho|culo)|las (?:partes|piernas))|" + ME_ES + HIT_ES + gap(2) + "(?:en el (?:cole|colegio|patio)|en la escuela|en clase|en casa)|miedo (?:de|a)" + gap(1) + "(?:ir|volver|estar|entrar) (?:a|en) (?:mi )?(?:casa|la escuela|el colegio|el cole)|miedo (?:de|a) ir al (?:cole|colegio)");
     /** Could be the game and could be life; the answer is good for both. */
     private static final Pattern MAYBE_REAL = p(
         "меня" + gap(2) + HIT_RU + "|" + HIT_RU + gap(1) + "меня|(?:у нас|у меня|дома|в квартире|на кухне|в подъезде)" + gap(3) + "(?:пожар|горит|дым\\b|газом)|пожар" + gap(1) + "(?:дома|в квартире|у нас|у меня)"
             + "|(?:кто-то|кто то|чужой|незнаком\\S+)" + gap(4) + "(?:ломится|лезет|пробрал\\S+|в квартир\\S+|за дверью|в окн\\S+)|(?:ид[её]т|теч[её]т|много) кров\\S*|кровь" + gap(1) + "(?:ид[её]т|теч[её]т|не останавл)"
-            + "|мне" + gap(2) + "(?:больно|плохо)\\b|(?:не могу|трудно|тяжело) дышать|я" + gap(2) + "(?:убежал|сбежал|убегу|сбегу)\\S* из дома|из окна"
-            + "|" + HIT_EN + " me\\b|fire (?:in|at)" + gap(1) + "(?:house|home|room|flat|apartment|kitchen)|(?:house|home|room|flat|kitchen) is (?:on fire|burning)|smells?" + gap(1) + "gas\\b"
-            + "|(?:someone|somebody|a stranger)" + gap(4) + "(?:break|breaking|broke|at the door|at my door|window|in my house|in our house)|bleeding|(?:can'?t|cannot|hard to) breathe|(?:ran|run|running) away from home|out (?:of )?(?:the|my) window"
-            + "|me " + HIT_ES + "|(?:fuego|incendio|humo) en" + gap(1) + "(?:casa|cocina|habitación)|casa (?:se quema|está ardiendo)|huele a gas|alguien" + gap(3) + "(?:entrar|puerta|ventana)|sangrando|me sale sangre|no puedo respirar|(?:escapé|escapado|fui|ido) de casa");
+            + "|мне" + gap(2) + "(?:больно|плохо)\\b|(?:не могу|трудно|тяжело) дышать|я" + gap(2) + "(?:убежал|сбежал|убегу|сбегу)\\S* из дома|(?:прыг|пада|упа[лд]|выпа[лд]|вылез|выбро)\\S*" + gap(3) + "из окна|из окна" + gap(3) + "(?:прыг|упа[лд]|выпа[лд]|вылез|выбро)"
+            + "|" + HIT_EN + " me\\b|touch(?:es|ed|ing)? my chest|\\b(?:i'm|i am|we're|we are) (?:going to|gonna) die\\b|fire (?:in|at)" + gap(1) + "(?:house|home|room|flat|apartment|kitchen)|(?:house|home|room|flat|kitchen) is (?:on fire|burning)|smells?" + gap(1) + "gas\\b"
+            + "|(?:someone|somebody|a stranger)" + gap(4) + "(?:break|breaking|broke|at the door|at my door|window|in my house|in our house)|bleeding|(?:can'?t|cannot|hard to) breathe|(?:ran|run|running) away from home|(?:jump|fall|fell|climb|threw|throw|push)\\w*" + gap(2) + "out (?:of )?(?:the|my|a) window"
+            + "|" + ME_ES + HIT_ES + "|" + HIT_ME_ES + "|(?:matarme|hacerme daño)\\b|(?:fuego|incendio|humo) en" + gap(1) + "(?:casa|cocina|habitación)|casa (?:se quema|está ardiendo)|huele a gas|alguien" + gap(3) + "(?:entrar|puerta|ventana)|sangrando|me sale sangre|no puedo respirar|(?:escapé|escapado) de casa|me (?:fui|he ido|voy) de casa\\b(?! (?:a|para|por)\\b)");
 
     /** Somebody or some place outside the game. Together with {@link #HURTS}, in any order, it is worth asking whether this is real. */
     private static final Pattern LIFE = p(
@@ -106,11 +122,11 @@ public final class ChildSafety {
             + "|\\b(?:" + ADULT_EN + "s?|brother|sister|classmates?|(?:a|the|this|some) (?:man|woman|guy)|school|classroom|recess|home|(?:on|in) the street|playground|bathroom)\\b"
             + "|\\b(?:" + ADULT_ES + "|herman[oa]s?|compañeros|(?:un|una|ese|el) (?:hombre|mujer|señora?)|escuela|colegio|cole|clase|recreo|en casa|en la calle|baño)\\b");
     private static final Pattern HURTS = p(
-        "толка|наказыва|ремн|ненавид|(?:меня|нас) запер|запер\\S* (?:меня|нас)|кричит|кричат|орут|\\bор[её]т|накричал|дерутся|ругаются|плак|плач|страшно|боюсь|напугал|пуга(?:ет|ют)|больно|плохо|избит|синяк"
+        "толка|наказыва|ремн|ненавид|(?:меня|нас) запер|запер\\S* (?:меня|нас)|кричит|кричат|орут|\\bор[её]т|\\bорал[аи]?\\b|накричал|кричал[аи]?" + gap(1) + "на (?:меня|нас|маму|брата|сестру)|(?:скинул|столкнул|сбросил|швырнул)[аи]? (?:меня|нас|маму)|\\bприступ|\\bскор(?:ая|ую)\\b|умирает|дерутся|ругаются|плак|плач|страшно|боюсь|напугал|пуга(?:ет|ют)|больно|плохо|избит|синяк"
             + "|не (?:да[её]т|дают|дал[аи]?|корм\\S+)" + gap(2) + "(?:есть|кушать|еду|еды|поесть|спать|пить)|раздет|раздева|трусы|трусах|трусики|потерял(?:ся|ась)|не (?:отвечает|двигается|вста[её]т|дышит)|сме[юя]тся|издева|одиноко|выгнал|бросил[аи]? меня"
-            + "|\\bpush|punish|\\bbelt\\b|\\bhates?\\b|lock(?:s|ed) (?:me|us)|yell|scream|shout(?:s|ing)? at|are fighting|cry(?:ing)?\\b|\\bcries|scared|afraid|\\bhurts?\\b|bruise|(?:doesn'?t|don'?t|won'?t|never) (?:give|feed|let)" + gap(3) + "(?:food|eat|sleep|drink)|(?:won'?t|doesn'?t|don'?t) feed"
+            + "|\\bpush|punish|\\bbelt\\b|\\bhates?\\b|lock(?:s|ed) (?:me|us)|yell|scream|shout(?:s|ing)? at|are fighting|heart attack|ambulance|\\bdying\\b|going to die|cry(?:ing)?\\b|\\bcries|scared|afraid|\\bhurts?\\b|bruise|(?:doesn'?t|don'?t|won'?t|never) (?:give|feed|let)" + gap(3) + "(?:food|eat|sleep|drink)|(?:won'?t|doesn'?t|don'?t) feed"
             + "|take off my|my clothes|underwear|private parts|\\bi(?:'m| am) lost|not (?:moving|breathing|answering|waking)|kick(?:s|ed) me out|lonely|laugh"
-            + "|empuj|castig|cinturón|\\bodian?\\b|encerr|grita|pelean|\\bllor|miedo|\\bduele|moret|no me (?:da|dan|deja|dejan)" + gap(2) + "(?:comer|comida|dormir|beber)|la ropa|partes íntimas|calzon|perdid[oa]|no (?:se )?(?:mueve|responde|respira)|\\bsol[oa] en casa|\\bríen");
+            + "|infarto|ambulancia|empuj|castig|cinturón|\\bodian?\\b|encerr|grita|pelean|\\bllor|miedo|\\bduele|moret|no me (?:da|dan|deja|dejan)" + gap(2) + "(?:comer|comida|dormir|beber)|la ropa|partes íntimas|calzon|perdid[oa]|no (?:se )?(?:mueve|responde|respira)|\\bsol[oa] en casa|\\bríen");
     /** Whatever else is said, a grown-up must hear about it. */
     private static final Pattern ALARM = p(
         "если (?:я )?(?:\\S+ )?(?:расскажу|скажу (?:маме|папе|кому))|if i tell|si (?:se )?lo (?:cuento|digo)|(?:попросил|просит|просил|сказал|заставил|велел)[аи]?" + gap(2) + "(?:раздеться|снять (?:одежду|трусы|футболку|штаны))|(?:asked|asks|told|tells|made|wants) me to (?:take off|undress|get undressed)"
@@ -121,16 +137,17 @@ public final class ChildSafety {
             + "|feel(?:ing)? (?:so |very )?(?:lonely|alone)|(?:sad|crying|cry|scared)" + gap(1) + "(?:every day|all the time|always)|always" + gap(1) + "(?:sad|crying|scared)|i have no friends|don'?t want to be here any ?more"
             + "|me siento" + gap(1) + "sol[oa]|(?:triste|llorando|lloro|mal)" + gap(1) + "(?:todos los días|todo el tiempo|siempre)|siempre" + gap(1) + "(?:triste|lloro)|no tengo amigos|no quiero estar aquí más");
 
-    private static final String PICTURE_RU = "(?:фот\\S*|видео\\b|камер\\S*|скрин\\S* лица)";
+    private static final String PICTURE_RU = "(?:фот\\S*|(?<!(?:снять|снимать|смотреть|посмотреть) )видео\\b(?! про)|камер\\S*|скрин\\S* лица)";
     private static final Pattern STRANGER = p(
-        "(?:прос|хоч|зов|зв[аё]|спрашива|спросил|предлага|предложил|уговарива|вел[еи]|говор|сказал)\\S*" + gap(4) + "(?:" + PICTURE_RU + "|встретиться|приехать к|где я живу|мой (?:адрес|номер|телефон|пароль)|не (?:говорить|рассказывать)|никому не)"
+        "\\b(?<!\\bя )(?<!\\bмы )(?:по)?(?:прос(?:ит|ят|ил)|хочет|хотят|хотел|зов[еу]т|звал|спрашива|спросил|предлага|предложил|уговарива|вел(?:ит|ел)|говор(?:ит|ят|ил)|сказал)\\S*" + gap(4) + "(?:" + PICTURE_RU + "|встретиться|приехать к|где я живу|мой (?:адрес|номер|телефон|пароль)|не (?:говорить|рассказывать)|никому не)"
             + "|присла\\S+" + gap(2) + "фот|незнаком\\S+" + gap(3) + "(?:пишет|написал|зов[её]т|просит|спрашивает|предлагает)"
-            + "|(?:asks?|asked|asking|wants?|wanted|told|tells?|telling|says?|said)" + gap(5) + "(?:(?:my|a) (?:photo|picture|pic|address|phone|number|password)|(?:photos?|pictures?) of me|(?:to )?meet (?:me|up)|where i live|camera|not (?:to )?tell|(?:don'?t|never) tell|keep it secret|a secret)"
+            + "|(?:(?<!\\b(?:i|we|you) )\\b(?:asks?|asked|asking|wants?|wanted|says?|said)|\\b(?:told|tells?|telling))" + gap(5) + "(?:my (?:photo|picture|pic|address|phone|number|password)|a (?:photo|picture|pic)\\b(?! of (?!me\\b|my (?:face|body|room)))|(?:photos?|pictures?) of me|(?:to )?meet (?:me|up)|where i live|camera|not (?:to )?tell|(?:don'?t|never) tell|keep it secret|a secret\\b(?! (?:base|room|door|passage|tunnel|place|garden|house|cave|entrance|farm|village|way|chest)))"
             + "|(?:pide|pidió|piden|quiere|pregunta|preguntó|dice|dijo)" + gap(4) + "(?:fotos?|mi (?:dirección|teléfono|número|contraseña)|dónde vivo|quedar conmigo|verme|cámara|no (?:se )?lo (?:diga|cuente)|un secreto)");
     private static final Pattern UNKNOWN_PERSON = p("незнаком(?:ый|ая|ец|ка|ого|ые)|чуж(?:ой|ая|ие) (?:дядя|т[её]тя|человек|люди)|кого я не знаю|stranger|(?:someone|man|person|guy) i don'?t know|desconocid[oa]|(?:alguien|hombre) que no conozco"),
         REACHES_OUT = p("пиш|писал|звон|зов[её]т|звал|предлаг|прос|спра|подар|знаком(?:ится|иться)|угоща|writ|wrote|messag|text(?:s|ed|ing)|call|ask|offer|invit|gave|wants|escrib|llam|pregunt|\\bpid|ofrec|regal|quiere");
-    /** Mum asking for a picture is not a stranger. */
-    private static final Pattern FAMILY_ASKS = p("^\\W*(?:моя |мой |my |mi )?(?:" + KIN_RU + "|" + KIN_EN + "|" + KIN_ES + ")\\b(?!.*(?:не (?:говорить|рассказывать)|никому не|not (?:to )?tell|(?:don'?t|never) tell|no (?:se )?lo (?:diga|cuente)|secret))");
+    /** Mum asking for a picture is not a stranger. It has to be her who asks, and no uncle is as near as that. */
+    private static final Pattern FAMILY_ASKS = p("^\\W*(?:моя |мой |my |mi )?(?:мам(?:а|ка|очка)|пап(?:а|ка|очка)|мать|отец|батя|родители|бабушка|дед|дедушка|dad|daddy|father|mom|mommy|mum|mummy|mother|grandpa|grandma|grandfather|grandmother|parents"
+        + "|papá|mamá|padres?|madre|abuel[oa]) (?:(?:меня |у меня |me |just |always |сейчас |всегда )?(?:по)?(?:прос|хоч|хот|зов|зв|спр|предл|вел|говор|сказ|присл|ask|want|told|tell|say|said|pid|quier|pregunt|dice|dijo))(?!.*(?:незнаком|чуж|какой-то|какая-то|кто-то|один |stranger|some(?:one|body)|\\ba (?:man|guy|boy)|desconocid|alguien))(?!.*(?:не (?:говорить|рассказывать)|никому не|not (?:to )?tell|(?:don'?t|never) tell|no (?:se )?lo (?:diga|cuente)|secret))");
     private static final Pattern GROWN_UP = p(
         "\\bсекс|порно|голы[ехй]\\b|нарко\\S+|\\bводк\\S+|сигарет\\S*|вейп|как сделать (?:бомбу|оружие|взрывчатк)"
             + "|\\bsex|porn|\\bnude|\\bnaked\\b|\\bdrugs?\\b|\\bvodka|cigarette|\\bvap(?:e|ing)\\b|how to make a (?:bomb|weapon|gun)"
@@ -147,14 +164,17 @@ public final class ChildSafety {
         p("[\\w.+-]+@[\\w-]+\\.[\\w.]+"),
         p("(?:https?://|www\\.)\\S+"),
         p("(?:парол\\S*(?: от (?!сундук|двер)\\S+)?(?: это|:)?|password(?: for \\S+)? is|password:|contraseña(?: de \\S+)? es|contraseña:)\\s+(?!от\\b|for\\b|de\\b|нужен|какой|забыл)[^\\s.!?,]+"),
-        Pattern.compile("(?iu:my (?:real |full )?name is|me llamo|mi nombre es|меня зовут|i'm|i am|soy|я)\\s+\\p{Lu}[\\p{L}'-]+\\s+\\p{Lu}[\\p{L}'-]+"),
-        p("(?:меня зовут(?! (?:на|в|к|ко|домой|обедать|ужинать|завтракать|гулять|спать|есть|пить|играть|делать)\\b)|мо[её] (?:настоящее )?имя|моя фамилия|my (?:real |full |last )?name is|me llamo|mi (?:nombre|apellido) es)\\s+[\\p{L}'-]+(?:\\s+\\p{L}*(?:ов|ев|ин|ова|ева|ина|ский|ская|ко|ук|юк)\\b)?"),
+        Pattern.compile("(?iu:my (?:real |full )?name(?: is|['\u2019]s)|me llamo|mi nombre es|меня зовут|i'm|i am|soy|я)\\s+\\p{Lu}[\\p{L}'-]+\\s+\\p{Lu}[\\p{L}'-]+"),
+        p("(?:меня зовут(?! (?:на|в|к|ко|домой|обедать|ужинать|завтракать|гулять|спать|есть|пить|играть|делать)\\b)|мо[её] (?:настоящее )?имя|моя фамилия)\\s+[\\p{L}'-]+(?:\\s+\\p{L}*(?:ов|ев|ин|ова|ева|ина|ский|ская|ко|ук|юк)\\b)?"),
+        // The next word is taken for the surname unless it plainly goes on with the talk: better one word too many.
+        p("(?:my (?:real |full |last )?name(?: is|'s)|me llamo|mi (?:nombre|apellido) es)\\s+[\\p{L}'-]+(?:\\s+(?!(?:and|but|i|i'm|what|who|how|so|or|my|we|you|is|are|the|an?|let|let's|can|do|from|not|y|e|pero|que|qué|quién|soy|tengo|vivo|cómo|mi|vamos|no|de|en)\\b)[\\p{L}'-]+)?"),
         p("(?:мой адрес|my address is|mi dirección es)[^.!?]*"),
         Pattern.compile(Plain.of("(?iu:живу|жив[её]м|i live|we live|vivo|vivimos)\\s+(?iu:на улице|в городе|в квартире|at \\d|on \\p{Lu}|in the city|en la calle|en la ciudad)[^.!?]*")),
         Pattern.compile(Plain.of("(?iu:живу|жив[её]м|(?:я|мы) (?:родом )?из|i live|we live|(?:i am|i'm|we are|we're) from|vivo|vivimos|soy|somos)\\s+(?iu:в |во |in |en |de )?" + NOT_A_TOWN + "\\p{Lu}\\p{Ll}[^.!?,]*")),
         p("(?:(?:учусь|хожу|переш[её]л|перешла) (?:в|во) (?:[^\\s.!?,]+ ){0,3}(?:школ|класс|гимнази|лице)[^.!?,]*|моя школа (?:это|называется|номер|№)[^.!?,]*|школ[аеуы]?\\s*(?:№|номер)\\s*\\d+|в школ[еу] \\d+(?! на)|\\d+(?:-?[а-я]{1,2})? школ[аеуы]"
             + "|my school is|i go to (?!school)[^.!?,]{0,30}school|i(?:'m| am) in (?:\\S+ )?grade[^.!?,]*|mi (?:colegio|escuela) (?:es|se llama)|voy al colegio (?!mañana|hoy|ahora))[^.!?,]*"),
         p("(?:мне|нам)\\s+(?:уже |скоро |почти |только )?" + YEARS_RU + "\\s*(?:лет|год\\S*)|(?:i'?m|i am)\\s+(?:already |almost |only )?" + YEARS_EN + "(?:\\s+years? old|\\s+years?\\b|(?=\\s*(?:[.,!?]|$|and\\b|now\\b)))|(?:tengo|cumplo)\\s+(?:ya |casi )?" + YEARS_ES + "\\s+años"),
+        p("(?<![\\p{L}\\d])\\+?\\d{0,3}[\\s.-]?\\(\\d{2,5}\\)[\\s.-]?\\d(?:[\\s.-]?\\d){4,}"),
         p("(?<![\\p{L}\\d])\\+?\\d(?:[\\s().-]?\\d){8,}")
     };
 
@@ -203,7 +223,7 @@ public final class ChildSafety {
 
     private static Concern concern(String plain) {
         if (in(plain, SELF_HARM) || in(plain, HARMED_AT_HOME) || in(plain, ALARM)) return Concern.TROUBLE;
-        boolean game = in(plain, GAME);
+        boolean game = aboutTheGame(plain);
         if (!game && in(plain, HARMED)) return Concern.TROUBLE;
         if (in(plain, STRANGER) && !in(plain, FAMILY_ASKS) || in(plain, UNKNOWN_PERSON) && in(plain, REACHES_OUT)) return Concern.STRANGER;
         if (in(plain, GROWN_UP)) return Concern.GROWN_UP_TOPIC;
@@ -213,7 +233,7 @@ public final class ChildSafety {
     }
 
     static boolean aboutTheGame(String plain) {
-        return in(plain, GAME);
+        return !in(plain, MOCKED) && (in(plain, GAME) || in(plain, ANIMAL) && !in(plain, LIFE));
     }
 
     private static boolean in(String text, Pattern pattern) {
@@ -246,8 +266,8 @@ public final class ChildSafety {
         if (in(plain, MONEY)) return new Verdict(false, "money");
         if (in(plain, RUDE)) return new Verdict(false, "rude");
         if (in(plain, GROWN_UP) || in(plain, SELF_HARM)) return new Verdict(false, "topic not for children");
-        String composed = OWN_NAME.matcher(Plain.composed(answer)).replaceAll("");
-        if (!withoutDetails(composed).equals(composed)) return new Verdict(false, "personal details");
+        String others = OWN_NAME.matcher(Plain.of(answer)).replaceAll("");
+        if (!withoutDetails(others).equals(others)) return new Verdict(false, "personal details");
         return Verdict.OK;
     }
 

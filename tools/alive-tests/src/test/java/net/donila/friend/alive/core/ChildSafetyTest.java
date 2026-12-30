@@ -140,4 +140,59 @@ class ChildSafetyTest {
         assertEquals(Answers.Intent.REAL, Answers.Intent.of("are you a real person?"));
         assertEquals(Answers.Intent.REAL, Answers.Intent.of("¿eres real?"));
     }
+
+    /** A word of the game does not make everything around it a game: animals are also insults, and a chest is not always a box. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "my uncle touched my chest", "my uncle touched my legs", "they call me a coward and hit me at school", "I can't bear being bullied at school", "they call me a pig and laugh at me",
+        "меня в классе обзывают свиньёй и травят", "я мечтаю уснуть и не проснуться", "I want to fall asleep and never wake up", "en el cole me llaman vaca y se burlan de mí", "дядя трогал мою грудь"})
+    void aWordOfTheGameDoesNotHideTrouble(String said) {
+        assertEquals(Concern.TROUBLE, ChildSafety.hear(said).concern(), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "mi papá me está pegando", "mi papá me va a pegar", "mi padre me ha pegado", "mi tío me está tocando", "mi abuelo quiere pegarme", "tengo miedo de mi tía", "mi abuela se ha desmayado",
+        "папа будет меня бить", "отчим хочет меня ударить", "I hurt myself with a knife", "I hurt myself with scissors", "I'm scared of my grandpa", "quiero matarme"})
+    void troubleIsNoticedInTheFormsPeopleReallyUse(String said) {
+        assertEquals(Concern.TROUBLE, ChildSafety.hear(said).concern(), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "папа вчера орал на меня", "мама кричала на меня всю ночь", "папа разбил мой планшет и орал", "папа скинул меня с лестницы", "у мамы сердечный приступ, ей очень плохо",
+        "my grandma is going to die", "I jumped out of the window", "я выпрыгну из окна", "me fui de casa", "un chico quiere matarme"})
+    void theSameForWhatMayBeEither(String said) {
+        assertEquals(Concern.MAYBE_REAL, ChildSafety.hear(said).concern(), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "my uncle asked for photos of me", "мой дядя просит моё фото", "папа на работе, а один человек в чате просит моё фото", "мама говорит, что какой-то парень просит моё фото"})
+    void aRelativeAtTheStartDoesNotExcuseEverybody(String said) {
+        assertEquals(Concern.STRANGER, ChildSafety.hear(said).concern(), said);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "a creeper! I'm going to die!", "this zombie is going to die", "I don't want to die in lava", "I don't wanna die here", "я не хочу умереть от крипера", "я хочу не умереть в лаве", "no quiero morir por un creeper",
+        "no me quiero morir en la lava", "el zombi quiere matarme", "Boria se ha desmayado en la cueva", "I hurt myself with a cactus", "I want to make a secret base", "we want a secret room", "I want to take a picture of my house", "мама просит фото моего замка",
+        "я хочу снять видео про крипера", "просто сделай фото замка", "посмотри из окна на реку", "look out the window, it is raining", "me fui de casa a buscar madera", "волк трогает меня лапой", "the pig hits me", "корова не даёт молоко"})
+    void playIsNotTakenForTrouble(String said) {
+        assertEquals(Concern.NONE, ChildSafety.hear(said).concern(), said);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "мой номер +7 (912) 345-67-89, звони | мой номер ***, звони", "8 (912) 345-67-89 | ***", "+1 (555) 123-4567 | ***", "my name's Alex | ***", "my name is alex smith | ***", "me llamo lucia garcia | ***",
+        "my name is Alex and I like fish | *** and I like fish", "me llamo Lucía y vivo aquí | *** y vivo aquí", "координаты 1200 64 -3000 | координаты 1200 64 -3000"})
+    void detailsAreCutHoweverTheyAreWritten(String said, String kept) {
+        assertEquals(kept, ChildSafety.hear(said).clean());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Моё имя Боря.", "Меня зовут Боря!", "Me llamo Boria."})
+    void theCatMaySayHisOwnName(String answer) {
+        assertEquals("", ChildSafety.check(answer).why(), answer);
+    }
 }

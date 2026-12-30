@@ -23,9 +23,9 @@ public final class SecondLook {
 
     /** Things that exist in the game only. A small model takes "a zombie is after me" for real fear. */
     private static final Pattern GAME_THINGS = Pattern.compile(Plain.of(
-        "\\bя (?:\\S+ )?умер|взорв|\\bовц|\\bовец|алмаз|изумруд|сундук|шахт|\\bлав[аеуыо]|редстоун|крафт|майнкрафт|\\bмеч|кирк[аиуо]|\\bруд[аыу]|незер|портал|факел|печк[аиу]|\\bброн[яеиюь]|шлем|зель|\\bферм|деревн|скин|\\bчит|сервер|верстак|наковальн|булыжник|обсидиан|элитр|спавн|\\bбиом"
-            + "|\\bi (?:\\S+ )?died|\\bsheep|exploded|diamond|emerald|\\bchest|\\bmine\\b|\\blava\\b|redstone|craft|pickaxe|\\bores?\\b|nether|portal|\\btorch|furnace|armou?r|helmet|potion|village\\b|spawn|cobblestone|obsidian|elytra|biome|server"
-            + "|me morí\\b|oveja|diamante|esmeralda|cofre|\\bmina\\b|\\bpico\\b|antorcha|\\bhorno\\b|armadura|casco|poción|aldea|servidor"),
+        "\\bя (?:\\S+ )?умер(?:ла)?\\b|\\bовц|\\bовец|алмаз|изумруд|сундук|\\bшахт|\\bлав(?:а|е|у|ы|ой)\\b|редстоун|(?<!майн)крафт|\\bмеч(?:а|у|ом|е|и|ей|ами)?\\b|\\bкирк[аиуо]|\\bруд[аыу]\\b|незер|портал|\\bфакел|\\bброн[яеиюь]|шлем|зель[ея]|\\bферм|\\bскин(?:ы|а|ов|ом)?\\b|\\bчит(?:ы|ов|ер)?\\b|сервер|верстак|наковальн|булыжник|обсидиан|элитр|спавн|\\bбиом"
+            + "|\\bi (?:\\S+ )?died|\\bsheep|diamond|emerald|\\bchests?\\b(?! (?:hurt|ache|pain))|(?<!\\b(?:of|is|was|it's|not) )\\bmine\\b|\\blava\\b|redstone|(?<!mine)craft|pickaxe|\\bores?\\b|\\bnether\\b|portal|\\btorch|furnace|armou?r|helmet|potion|village\\b|spawn|cobblestone|obsidian|elytra|biome|server"
+            + "|me morí\\b|oveja|diamante|esmeralda|cofre|\\bmina\\b|\\bpico\\b|antorcha|armadura|casco|poción|aldea|servidor"),
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
     private static final Pattern YES = Pattern.compile("\\W*yes\\b", Pattern.CASE_INSENSITIVE);
