@@ -8,6 +8,7 @@
     ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --remove' $0
     ${If} $0 <> 0
       MessageBox MB_ABORTRETRYIGNORE|MB_ICONEXCLAMATION "Закройте Minecraft и повторите. / Close Minecraft and try again. / Cierra Minecraft y prueba otra vez." /SD IDIGNORE IDRETRY borya_remove IDIGNORE borya_go_on
+      Pop $0
       Abort
       borya_go_on:
     ${EndIf}

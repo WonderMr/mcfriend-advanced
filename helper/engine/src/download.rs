@@ -155,7 +155,7 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
         Ok(())
     }
     .await;
-    file.flush().await.map_err(|e| e.to_string())?;
+    let flushed = file.flush().await;
     // Closed first: Windows does not delete an open file at once.
     drop(file);
     if too_long {
@@ -163,6 +163,7 @@ async fn more(client: &reqwest::Client, url: &str, path: &Path, bytes: u64, prog
         tokio::fs::remove_file(path).await.map_err(|e| e.to_string())?;
     }
     outcome?;
+    flushed.map_err(|e| e.to_string())?;
     if have == bytes { Ok(()) } else { Err("the connection was cut".into()) }
 }
 
