@@ -177,6 +177,8 @@ tasks.register('checkCommonPurity') {
 
 tasks.named('compileJava') {
     dependsOn 'checkCommonPurity'
+    // MixinGradle writes the refmap beside the declared outputs, so classes from the build cache come without it.
+    outputs.doNotCacheIf('the refmap is not among the outputs') { true }
 }
 
 // Build the separate server acceptance mod only when explicitly requested by CI.
