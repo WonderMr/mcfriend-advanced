@@ -47,6 +47,9 @@ public final class BoryaVoice {
         // Pain must be heard at once, the words follow.
         if (Sounds.DAMAGE.equals(mood)) Sounds.meow(who, mood);
         Minecraft game = Minecraft.getInstance();
+        // What is said to this player alone is heard to the end: nobody talks over it.
+        if (who == game.player) hush();
+        else if (game.player != null && talking(game.player)) return;
         int mine = ++phrases;
         LATEST.put(who.getId(), mine);
         stop(who);
@@ -69,6 +72,10 @@ public final class BoryaVoice {
 
     public static boolean speaking() {
         return !NOW.isEmpty();
+    }
+
+    private static boolean talking(Entity who) {
+        return LATEST.containsKey(who.getId()) || NOW.containsKey(who.getId());
     }
 
     public static void tick(Minecraft game) {

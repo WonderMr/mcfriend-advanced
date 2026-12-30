@@ -4,6 +4,7 @@ import net.donila.friend.platform.ClientOnly;
 import net.donila.friend.settings.SettingsFile;
 
 import java.util.List;
+import java.util.stream.Stream;
 import net.donila.friend.client.mixin.GuiTexts;
 import net.donila.friend.module.exposure.ExposurePose;
 import net.donila.friend.talk.Bubble;
@@ -63,17 +64,18 @@ public final class BubbleHud {
     }
 
     static List<Component> captions(Player player, boolean inViewfinder) {
-        if (listener.get() == player && player.tickCount < carryUntil) return List.of(Component.literal(carryText));
-        return player.level().getEntities(player, player.getBoundingBox().inflate(FAR)).stream()
+        // Said to this player alone. It stands above what others say and does not hide it.
+        List<Component> toMe = listener.get() == player && player.tickCount < carryUntil ? List.of(Component.literal(carryText)) : List.of();
+        Stream<Component> around = player.level().getEntities(player, player.getBoundingBox().inflate(FAR)).stream()
             .filter(entity -> entity instanceof LivingEntity && entity instanceof Speaks speaker
                 && player.distanceToSqr(entity) <= FAR * FAR && speaker.bubble().visibleTo(player)
                 && !speaker.bubble().textForClient().isEmpty()
                 && (where != Where.CHAT || !speaker.bubble().chatReplyForClient())
                 && (inViewfinder || where != Where.ABOVE_HEAD || !look3(player, entity)))
             .sorted(java.util.Comparator.comparingDouble(player::distanceToSqr))
-            .limit(2)
-            .map(entity -> (Component)entity.getName().copy().append(": ").append(((Speaks)entity).bubble().textForClient()))
-            .toList();
+            .limit(2 - toMe.size())
+            .map(entity -> entity.getName().copy().append(": ").append(((Speaks)entity).bubble().textForClient()));
+        return Stream.concat(toMe.stream(), around).toList();
     }
 
     private BubbleHud() {

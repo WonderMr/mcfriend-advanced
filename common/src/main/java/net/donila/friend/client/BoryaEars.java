@@ -25,8 +25,8 @@ public final class BoryaEars {
 
     private static KeyMapping key;
     private static CompletableFuture<Void> opened;
-    /** The words before: while the microphone still opens for them, it cannot open for the next ones. */
-    private static CompletableFuture<Void> before = CompletableFuture.completedFuture(null);
+    /** The words before: until the helper is done with them, it cannot open the microphone for the next ones. */
+    private static CompletableFuture<?> before = CompletableFuture.completedFuture(null);
     private static int heldTicks;
     private static int ticks;
 
@@ -50,6 +50,9 @@ public final class BoryaEars {
         if (down && before.isDone()) {
             if (heldTicks == 0) begin(game);
             heldTicks++;
+        } else if (down) {
+            tell(game, lang(game).pick("Секунду, Боря разбирает прошлые слова", "One second, Borya is still making out your last words",
+                "Un segundo, Borya todavía está entendiendo lo anterior"));
         }
         if (opened != null) {
             if (game.screen != null) cancel();
@@ -93,11 +96,11 @@ public final class BoryaEars {
     }
 
     private static void finish(Minecraft game) {
-        CompletableFuture<Void> was = opened;
-        before = was;
-        opened = null;
         // The key may be released before the microphone has opened.
-        was.thenCompose(open -> HelperLink.here().heard()).whenComplete((heard, failure) -> game.execute(() -> {
+        CompletableFuture<HelperLink.Heard> words = opened.thenCompose(open -> HelperLink.here().heard());
+        before = words.handle((heard, failure) -> null);
+        opened = null;
+        words.whenComplete((heard, failure) -> game.execute(() -> {
             if (game.player == null || !Platform.get().canSendToServer(SpokenWords.TYPE)) return;
             Lang lang = lang(game);
             if (failure != null || heard.problem() != null) {
@@ -113,8 +116,7 @@ public final class BoryaEars {
 
     private static void cancel() {
         if (opened == null) return;
-        before = opened;
-        opened.thenCompose(open -> HelperLink.here().forget());
+        before = opened.thenCompose(open -> HelperLink.here().forget()).handle((done, failure) -> null);
         opened = null;
     }
 
