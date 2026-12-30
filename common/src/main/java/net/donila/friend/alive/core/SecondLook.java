@@ -23,7 +23,7 @@ public final class SecondLook {
 
     /** A box, unless it is "my chest": that one is a box only when somebody opens it, robs it or finds it empty. */
     private static final String CHEST = "(?<!\\bmy )\\bchests?\\b(?! (?:hurt|ache|pain))|\\bmy chests\\b"
-        + "|\\b(?:open|st[eo]l|steal|loot|empt|robb|br[eo]k|break|fill)\\w* (?:\\w+ ){0,3}my chest\\b|\\bmy chest (?:is|was) (?:empty|full|gone|open)\\b";
+        + "|\\b(?:open|st[eo]l|steal|loot|empt|robb|br[eo]k|break|fill)\\w* (?:\\w+ ){0,3}my chest\\b(?! (?:hurt|ache|pain))|\\bmy chest (?:is|was) (?:empty|full|gone|open)\\b";
 
     /** Things that exist in the game only. A small model takes "a zombie is after me" for real fear. */
     private static final Pattern GAME_THINGS = Pattern.compile(Plain.of(

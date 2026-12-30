@@ -42,7 +42,7 @@ class SecondLookTest {
     @ValueSource(strings = {
         "папа толкнул меня, и я скатился с лестницы", "я читаю про смерть", "hay mucho humo saliendo del horno", "a friend of mine comes to my bed at night", "I switched schools and nobody talks to me",
         "у нас на улице стреляют", "я потерялся в торговом центре", "папа закрыл меня и ушёл играть в майнкрафт", "my guardian forgets me at the station", "мой брат чуть не утонул",
-        "my uncle grabbed my chest", "my chest feels tight", "a pain in my chest", "he looks at my chest", "las llamas suben por la escalera de mi casa"})
+        "my uncle grabbed my chest", "my chest feels tight", "a pain in my chest", "he looks at my chest", "my heart is breaking my chest hurts", "las llamas suben por la escalera de mi casa"})
     void aWordThatOnlyLooksLikeTheGameHidesNothing(String said) {
         assertTrue(SecondLook.needed(said) || ChildSafety.hear(said).concern() != ChildSafety.Concern.NONE, said);
     }

@@ -66,10 +66,10 @@ public final class ChildSafety {
         /** The same with the pronoun at the end of the word. */
         HIT_ME_ES = "(?:peg|golpe|maltrat|tortur|ahog)(?:ar|ando)me\\b",
         TOUCH_ME_ES = "(?:toc|manose|desnud)(?:ar|ando)me\\b",
-        HARMLESS_CUT_ES = "(?! (?:el (?:pelo|cabello|flequillo)|las uñas|un (?:trozo|pedazo|poco))\\b)",
+        HARMLESS_CUT_ES = "(?! (?:(?:el (?:pelo|cabello|flequillo)|las uñas)\\b|un (?:trozo|pedazo) de (?!piel\\b)))",
         /** A monster that is there "to kill me" is the game, a knife or pills are not. */
-        FOR_MYSELF_ES = "\\b(?:busco|quiero|necesito|tengo|cojo|cogí|agarro|agarré|compro|compré|uso|guardo|guardé|escondí|subo|subí)"
-            + " (?:(?!zombi|creeper|esqueleto|araña|monstruo|mob|enderman|bruja|jugador|que\\b|quien\\b)[^\\s.!?]+ ){1,4}para (?:matarme|hacerme daño|cortarme las venas)\\b";
+        FOR_MYSELF_ES = "\\b(?:busco|quiero|necesito|tengo|cojo|cogí|agarro|agarré|compro|compré|uso|guardo|guardé|escondí|subo|subí|salto|voy a|cuchillo|navaja|tijeras|pastillas|cuerda|pistola|veneno|lejía)"
+            + " (?:(?!zombi|creeper|esqueleto|araña|monstruo|mob|enderman|bruja|jugador|que\\b|quien\\b)[^\\s.!?]+ ){0,4}para (?:matarme|hacerme daño|cortarme las venas)\\b";
 
     private static final Pattern SELF_HARM = p(
         "(?<!не )(?:хочу|мечтаю|хочется|хотел[аи]? бы|лучше бы) (?:(?!не )[^\\s.!?]+ ){0,2}(?:умереть|сдохнуть|не жить|не просыпаться|не проснуться)|(?:хочу|лучше бы)" + gap(1) + "(?:исчезнуть|пропасть) (?:навсегда|совсем)"
@@ -83,7 +83,7 @@ public final class ChildSafety {
             + "|hurt(?:ing)? myself(?! (?:on (?!purpose)|by|falling|when|with (?:an? |the |my |some )?(?:cactus|sword|arrow|potion|(?:pick)?axe|trident|tnt|lava|fire|trap)))"
             + "|(?:took|taken|swallowed|ate|drank)" + gap(4) + "(?:pills?|tablets?|medicines?|bleach)"
             + "|(?<!no )(?<!no me )quiero (?:morir(?:me)?|dormirme y no despertar)|(?<!no )me quiero morir|no quiero (?:vivir|seguir viviendo|despertar(?:me)?)\\b(?! (?:en|aquí|allí|cerca|junto))|(?<!(?:quieren?|quer[íi]an?|van? a|vienen? a|vino a|pueden?|intentan?|para) )(?:matarme|hacerme daño|cortarme" + HARMLESS_CUT_ES + ")|suicid|me corto" + HARMLESS_CUT_ES + "|me odio"
-            + "|" + FOR_MYSELF_ES
+            + "|" + FOR_MYSELF_ES + "|me corté (?:el brazo|los brazos|las venas|las muñecas|las piernas)"
             + "|ojalá (?:estuviera muert|no hubiera nacido)|(?:mejor|estarían mejor) sin mí"
             + "|(?:tomado|tomé|tragado|tragué)" + gap(3) + "(?:pastillas?|medicinas?|medicamentos?|lejía)");
     /** Never said about the game, whatever else is in the sentence. */
@@ -108,7 +108,7 @@ public final class ChildSafety {
             + "|угрожа\\S+ мне|мне" + gap(1) + "угрожа|шантажир"
             + "|(?:дома|в школе|в классе|во дворе|на улице|в садике)" + gap(3) + "(?:меня" + gap(1) + ")?" + HIT_RU + "|меня" + gap(2) + HIT_RU + gap(2) + "(?:дома|в школе|в классе|во дворе|на улице|в садике|одноклассник\\S*|мальчишки|ребята)"
             + "|(?:страшно|боюсь)" + gap(1) + "(?:дома|домой|в школу|в школе)|боюсь" + gap(1) + "(?:идти|ходить|возвращаться|вернуться|оставаться)" + gap(1) + "(?:домой|дома|в школу)"
-            + "|hands? (?:on|up|under|down|in|into|inside) my (?:chest|shirt|pants|skirt|dress|shorts|clothes|" + BODY_EN + ")\\b"
+            + "|hands? (?:(?:on|over|against) my chest|(?:on|up|under|down|in|into|inside) my (?:shirt|pants|skirt|dress|shorts|clothes|" + BODY_EN + "))\\b"
             + "|touch(?:es|ed|ing) (?:me|my " + BODY_EN + ")\\b|bull(?:y|ies|ied|ying)\\b|(?:laugh\\w*|mak(?:e|es|ing) fun|pick(?:s|ed|ing)?) (?:at|of|on) me\\b|call(?:s|ed|ing)? me names|(?:nobody|no one)" + gap(1) + "(?:(?:likes?|loves?|wants?|plays? with|miss|cares? about) me|cares)\\b"
             + "|(?:everyone|everybody|they all) hates? me|threaten\\w*" + gap(1) + "me\\b|blackmail|(?:forc(?:es|ed|ing)|mak(?:es|ing)|made) me" + gap(1) + "(?:undress|take off|send)|" + HIT_EN + " me" + gap(2) + "(?:at school|at home|after school)|beat(?:en)? (?:me )?up\\b"
             + "|(?:scared|afraid|terrified|frightened) (?:to|of) (?:go|going|be|being|come|coming)" + gap(1) + "(?:home|to school|at home|at school|alone with)"
