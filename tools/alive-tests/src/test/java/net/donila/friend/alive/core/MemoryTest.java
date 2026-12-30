@@ -389,6 +389,29 @@ class MemoryTest {
         assertTrue(Answers.answer(Answers.Intent.LOOKING, memory, "player-2", Lang.RU).contains("Alex"));
     }
 
+    /** Somebody he has not met yet may ask as well, and asking must not look like an acquaintance. */
+    @Test
+    void answersAStrangerWithoutMeetingHim() {
+        gaze = new Now.Gaze(Now.Gaze.Kind.YOU, "Alex", 3);
+        live(5, HOME, "look");
+        memory.meet(YOU, "Alex");
+        assertTrue(Answers.answer(Answers.Intent.LOOKING, memory, "player-2", Lang.RU).contains("Alex"));
+        assertFalse(memory.knowsOthers(YOU));
+    }
+
+    /** What is saved right after "forget that" must no longer hold it, and a phrase still being thought about is not kept either. */
+    @Test
+    void forgettingOneThingIsAChangeToSave() {
+        live(5, HOME, "look");
+        memory.meet(YOU, "Alex");
+        memory.hear(YOU, "я люблю рыбалку");
+        memory.saved();
+        int before = memory.forgets();
+        assertEquals("Уже забыл.", ask("забудь это"));
+        assertTrue(memory.isDirty());
+        assertEquals(before + 1, memory.forgets());
+    }
+
     @Test
     void knowsThatSomebodyAskedToBeForgotten() {
         live(5, HOME, "look");

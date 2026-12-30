@@ -127,7 +127,14 @@ public final class Memory {
         dirty = true;
     }
 
-    /** Grows with every "forget me", so that a phrase said before it is not kept after it. */
+    /** Drops what this player told last. False when there was nothing. */
+    public boolean forgetLast(String who) {
+        forgets++;
+        dirty = true;
+        return facts.forgetLast(who);
+    }
+
+    /** Grows with every "forget me" and "forget that", so that a phrase said before it is not kept after it. */
     public int forgets() {
         return forgets;
     }
@@ -135,6 +142,12 @@ public final class Memory {
     /** Whether he also remembers somebody else. */
     public boolean knowsOthers(String than) {
         return bonds.keySet().stream().anyMatch(who -> !who.equals(than));
+    }
+
+    /** The name of somebody he has met, or an empty string. Asking does not make an acquaintance. */
+    String nameOf(String who) {
+        Bond bond = bonds.get(who);
+        return bond == null ? "" : bond.name();
     }
 
     public Bond bond(String who) {

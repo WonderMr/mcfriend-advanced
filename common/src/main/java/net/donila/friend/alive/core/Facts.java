@@ -74,7 +74,7 @@ public final class Facts {
     }
 
     /** Drops what was told last; for "forget that". */
-    public boolean forgetLast(String who) {
+    boolean forgetLast(String who) {
         for (int i = facts.size() - 1; i >= 0; i--) {
             if (facts.get(i).who().equals(who) && facts.get(i).status() == Status.TOLD) {
                 facts.remove(i);

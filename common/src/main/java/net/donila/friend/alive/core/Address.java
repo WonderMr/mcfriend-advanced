@@ -7,9 +7,9 @@ import java.util.regex.Pattern;
 public final class Address {
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
     private static final String BORYA = "боря|борь|borya|boria";
-    /** After these a name is a call even without a comma. */
+    /** After these a name is a call even without a comma. "Si" without its accent is not here: it also means "if". */
     private static final String GREETING = "привет|приветик|здравствуй|эй|ей|ой|ну|слушай|смотри|пожалуйста|помоги|спасибо|да|нет|ладно|hey|hi|hello|ok|okay|please|help|thanks|yes|no|look|listen"
-        + "|hola|oye|mira|gracias|ayuda|sí|vale|por favor|buenos días|buenas";
+        + "|hola|oye|mira|gracias|ayuda|sí|vale|por favor|buenos d[ií]as|buenas(?: tardes| noches)?";
 
     private Address() {
     }

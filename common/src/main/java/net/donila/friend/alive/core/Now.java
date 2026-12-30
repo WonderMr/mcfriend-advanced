@@ -17,9 +17,9 @@ public record Now(Moment at, Place place, Gaze gaze, String weather, String deed
 
         public enum Kind { YOU, PLAYER, CREATURE, THING, NOTHING }
 
-        /** "At you" is true for one player only. */
+        /** "At you" is true for one player only. Somebody he has not met yet has an empty name. */
         Gaze seenBy(String player) {
-            return kind == Kind.YOU && !player.isEmpty() && !name.equals(player) ? new Gaze(Kind.PLAYER, name, distance) : this;
+            return kind == Kind.YOU && !name.equals(player) ? new Gaze(Kind.PLAYER, name, distance) : this;
         }
 
         public String say(Lang lang) {

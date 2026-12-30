@@ -108,7 +108,7 @@ public final class Answers {
                 yield lang.pick("Хорошо. Всё, что было про тебя, я стёр.", "All right. I erased everything about you.",
                     "Vale. He borrado todo lo que sabía de ti.");
             }
-            case FORGET_LAST -> memory.facts().forgetLast(who)
+            case FORGET_LAST -> memory.forgetLast(who)
                 ? lang.pick("Уже забыл.", "Forgotten.", "Olvidado.")
                 : lang.pick("А я такого и не запоминал.", "I was not keeping anything like that.", "No tenía nada de eso guardado.");
             case HUSH -> {
@@ -132,7 +132,7 @@ public final class Answers {
             case CAME_FROM -> cameFrom(memory, lang);
             case LOOKING -> now.gaze().kind() == Now.Gaze.Kind.NOTHING
                 ? lang.pick("Ни на что особенное, просто вдаль.", "Nothing special, just into the distance.", "Nada especial, solo a lo lejos.")
-                : lang.pick("Смотрю ", "I am looking ", "Estoy mirando ") + now.gaze().seenBy(memory.bond(who).name()).say(lang) + ".";
+                : lang.pick("Смотрю ", "I am looking ", "Estoy mirando ") + now.gaze().seenBy(memory.nameOf(who)).say(lang) + ".";
             case WHERE -> where(now, lang);
             case TODAY -> today(memory, who, lang);
             case DOING -> sentence(now.deed() == null ? Vocabulary.doing("idle", lang) : Vocabulary.doing(now.deed(), lang));
