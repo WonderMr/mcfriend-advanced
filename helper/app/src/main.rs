@@ -277,6 +277,9 @@ fn stay_awake() {
 }
 
 fn remove_and_leave(home: &Home) -> ! {
+    if let Ok(me) = std::env::current_exe() {
+        setup::end_running(home, &me);
+    }
     match setup::remove(home, false) {
         Ok(removed) if !removed.keys_left => std::process::exit(0),
         Ok(_) => eprintln!("the system keychain would not let the keys be deleted"),

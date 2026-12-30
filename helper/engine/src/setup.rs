@@ -9,7 +9,8 @@ use crate::catalog::{self, Item};
 use crate::download::{fetch, ready, Progress};
 use crate::home::Home;
 use crate::settings::{Provider, Settings};
-use crate::{keys, minecraft};
+use crate::brain::local::{end_left_behind, end_process, find_server};
+use crate::{keys, minecraft, server};
 
 /// Unpacked models, the game's own files and a little air.
 const SPARE: u64 = 1_500_000_000;
@@ -88,6 +89,16 @@ pub async fn set_up(work: Work<'_>) -> Result<(), String> {
     minecraft::install(home, work.minecraft, work.the_mod, work.character, work.memory, &Progress { report: &|_| {}, stop }).await?;
     report(Step::Done);
     Ok(())
+}
+
+/// Ends a Borya that runs next to a game, or a model that a crash left behind: files in use cannot be removed on Windows.
+pub fn end_running(home: &Home, program: &Path) {
+    if let Some(pid) = server::pid(home) {
+        end_process(pid, program);
+    }
+    if let Some(runner) = catalog::RUNNER.and_then(|item| ready(home, &item)).and_then(|dir| find_server(&dir)) {
+        end_left_behind(&runner, &home.runner());
+    }
 }
 
 /// Removes everything that was put on this computer. Gives back where the worlds are now, if they were kept.

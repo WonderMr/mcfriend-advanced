@@ -15,6 +15,12 @@ const WARM_UP: Duration = Duration::from_secs(180);
 
 pub struct LocalModel {
     process: Child,
+    line: Line,
+}
+
+/// The way to the running model. Every question takes its own copy, so nobody waits for somebody else's answer.
+#[derive(Clone)]
+pub struct Line {
     address: String,
     token: String,
     http: reqwest::Client,
@@ -45,7 +51,11 @@ impl LocalModel {
             let _ = std::fs::write(note, pid.to_string());
         }
         let http = reqwest::Client::builder().no_proxy().timeout(PATIENCE).build().map_err(|e| e.to_string())?;
-        Ok(Self { process, address: format!("http://127.0.0.1:{port}"), token, http })
+        Ok(Self { process, line: Line { address: format!("http://127.0.0.1:{port}"), token, http } })
+    }
+
+    pub fn line(&self) -> Line {
+        self.line.clone()
     }
 
     pub async fn wait(&mut self) -> Result<(), String> {
@@ -54,7 +64,7 @@ impl LocalModel {
             if let Ok(Some(status)) = self.process.try_wait() {
                 return Err(format!("the local model stopped: {status}"));
             }
-            let health = self.http.get(format!("{}/health", self.address)).timeout(Duration::from_secs(2)).send().await;
+            let health = self.line.http.get(format!("{}/health", self.line.address)).timeout(Duration::from_secs(2)).send().await;
             if health.is_ok_and(|reply| reply.status().is_success()) {
                 return Ok(());
             }
@@ -67,6 +77,20 @@ impl LocalModel {
         matches!(self.process.try_wait(), Ok(None))
     }
 
+    /// Ends the model and waits for its end: Windows does not delete the files of a program that still runs.
+    pub async fn end(mut self) {
+        let _ = self.process.kill().await;
+    }
+
+    /// A model that somebody else answers for, next to a process that only sleeps.
+    #[cfg(all(test, unix))]
+    pub fn pretending(address: String) -> Self {
+        let process = Command::new("sleep").arg("60").kill_on_drop(true).spawn().unwrap();
+        Self { process, line: Line { address, token: "x".into(), http: reqwest::Client::new() } }
+    }
+}
+
+impl Line {
     pub async fn ask(&self, question: &Question) -> Result<String, Trouble> {
         let reply = self
             .http
@@ -107,16 +131,28 @@ fn whole_sentences(text: &str) -> &str {
 
 /// A helper that crashed could not end its model, and the model holds gigabytes of memory.
 /// The number may belong to somebody else by now, so the program behind it is compared first.
-fn end_left_behind(program: &Path, note: &Path) {
+pub fn end_left_behind(program: &Path, note: &Path) {
     let Some(pid) = std::fs::read_to_string(note).ok().and_then(|text| text.trim().parse::<u32>().ok()) else { return };
     let _ = std::fs::remove_file(note);
+    end_process(pid, program);
+}
+
+/// Ends the process with this number if it runs this very program, and waits until it is gone.
+pub fn end_process(pid: u32, program: &Path) {
     let pid = Pid::from_u32(pid);
     let what = ProcessRefreshKind::nothing().with_exe(UpdateKind::Always);
     let Ok(mut system) = System::new_with_specifics(RefreshKind::nothing()) else { return };
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, what);
-    let same = |exe: &Path| std::fs::canonicalize(exe).ok() == std::fs::canonicalize(program).ok();
+    let same = |exe: &Path| std::fs::canonicalize(exe).is_ok_and(|exe| std::fs::canonicalize(program).is_ok_and(|program| exe == program));
     if let Some(process) = system.process(pid).filter(|process| process.exe().is_some_and(same)) {
         process.kill();
+        // Windows does not delete the files of a program that is still ending.
+        for _ in 0..50 {
+            if system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, ProcessRefreshKind::nothing()) == 0 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
     }
 }
 
@@ -143,5 +179,21 @@ mod tests {
         assert_eq!(whole_sentences("Мур! Пойдём к ре"), "Мур!");
         assert_eq!(whole_sentences("Жду… и ещё"), "Жду…");
         assert_eq!(whole_sentences("Пойдём к"), "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_our_own_program_is_ended() {
+        let sleep = Path::new("/bin/sleep");
+        let mut left = std::process::Command::new(sleep).arg("60").spawn().unwrap();
+        end_process(left.id(), Path::new("/bin/ls"));
+        assert!(left.try_wait().unwrap().is_none(), "the number belongs to another program");
+        let dir = tempfile::tempdir().unwrap();
+        let note = dir.path().join("runner.pid");
+        std::fs::write(&note, left.id().to_string()).unwrap();
+        // An ended program is there until its parent asks for the outcome; a crashed parent is replaced by the system.
+        let gone = std::thread::spawn(move || left.wait().unwrap());
+        end_left_behind(sleep, &note);
+        assert!(!gone.join().unwrap().success() && !note.exists());
     }
 }

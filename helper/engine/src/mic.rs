@@ -1,6 +1,6 @@
 //! The microphone. It is open only between `start` and `stop`, and the sound stays in memory.
 
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -9,6 +9,8 @@ use cpal::{FromSample, Sample, SampleFormat, SizedSample};
 
 /// The microphone closes by itself after this, even if the game never says that the key was released.
 pub const LONGEST: Duration = Duration::from_secs(20);
+/// A key that is still held at the limit is released soon after. A game that crashed never asks.
+const ASKED_WITHIN: Duration = Duration::from_secs(10);
 
 pub struct Recording {
     pub rate: i32,
@@ -100,10 +102,22 @@ fn record(stopped: &Receiver<()>, opened: &SyncSender<()>) -> Result<Recording, 
     stream.play().map_err(|e| format!("microphone: {e}"))?;
     let _ = opened.send(());
     // Ends on `stop`, on `cancel` (the sender is gone) and on the time limit alike.
-    let _ = stopped.recv_timeout(LONGEST);
+    let end = stopped.recv_timeout(LONGEST);
     drop(stream);
+    if !is_asked_for(end, stopped, ASKED_WITHIN) {
+        return Err("nobody asked for the recording".into());
+    }
     let samples = std::mem::take(&mut *heard.lock().unwrap_or_else(|e| e.into_inner()));
     Ok(Recording { rate, samples })
+}
+
+/// What nobody comes for is forgotten at once and not kept until the next talk.
+fn is_asked_for(end: Result<(), RecvTimeoutError>, stopped: &Receiver<()>, within: Duration) -> bool {
+    match end {
+        Ok(()) => true,
+        Err(RecvTimeoutError::Disconnected) => false,
+        Err(RecvTimeoutError::Timeout) => stopped.recv_timeout(within).is_ok(),
+    }
 }
 
 fn open<T>(device: &cpal::Device, config: cpal::SupportedStreamConfig, heard: &Arc<Mutex<Vec<f32>>>) -> Result<cpal::Stream, String>
@@ -127,4 +141,20 @@ where
             None,
         )
         .map_err(|e| format!("microphone: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_nobody_comes_for_is_forgotten() {
+        let soon = Duration::from_millis(50);
+        let (stop, stopped) = sync_channel(1);
+        assert!(is_asked_for(Ok(()), &stopped, soon));
+        assert!(!is_asked_for(Err(RecvTimeoutError::Timeout), &stopped, soon));
+        stop.send(()).unwrap();
+        assert!(is_asked_for(Err(RecvTimeoutError::Timeout), &stopped, soon), "asked right after the limit");
+        assert!(!is_asked_for(Err(RecvTimeoutError::Disconnected), &stopped, soon));
+    }
 }

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tokio::sync::Mutex;
 
-use crate::brain::{cloud, local::{find_server, LocalModel}, Question, Trouble};
+use crate::brain::{cloud, local::{find_server, Line, LocalModel}, Question, Trouble};
 use crate::home::Home;
 use crate::mic::Microphone;
 use crate::settings::{Provider, Settings};
@@ -105,7 +105,9 @@ impl Engine {
     /// Lets go of every model, so that their files can be replaced or removed.
     pub async fn rest(&self) {
         self.microphone.cancel();
-        *self.local.lock().await = None;
+        if let Some(model) = self.local.lock().await.take() {
+            model.end().await;
+        }
         self.ears.drop_it();
         self.voice.drop_it();
     }
@@ -127,7 +129,7 @@ impl Engine {
         let settings = self.settings();
         let brain = settings.check().is_ok() && match settings.provider {
             Provider::Without => false,
-            // Busy answering means running.
+            // Being read into memory counts too: a question asked now is answered a little later.
             Provider::Local => self.local.try_lock().map_or(true, |mut local| local.as_mut().is_some_and(LocalModel::is_running)),
             // The keychain is not asked on every heartbeat; a missing key is told when it is needed.
             Provider::Openai | Provider::Anthropic | Provider::Google => true,
@@ -209,8 +211,8 @@ impl Engine {
         match settings.provider {
             Provider::Without => Err(Trouble::NotReady),
             Provider::Local => {
-                self.start_local().await.map_err(Trouble::Other)?;
-                self.local.lock().await.as_ref().ok_or(Trouble::NotReady)?.ask(question).await
+                let line = self.start_local().await.map_err(Trouble::Other)?;
+                line.ask(question).await
             }
             Provider::Openai => cloud::openai(&key()?, question).await,
             Provider::Anthropic => cloud::anthropic(&key()?, question).await,
@@ -218,16 +220,19 @@ impl Engine {
         }
     }
 
-    async fn start_local(&self) -> Result<(), String> {
+    async fn start_local(&self) -> Result<Line, String> {
         let mut local = self.local.lock().await;
-        if local.as_mut().is_some_and(LocalModel::is_running) {
-            return Ok(());
+        if let Some(model) = local.as_mut() {
+            if model.is_running() {
+                return Ok(model.line());
+            }
         }
         let (program, model) = self.local_files()?;
         let mut started = LocalModel::start(&program, &model, &self.home.runner())?;
         started.wait().await?;
+        let line = started.line();
         *local = Some(started);
-        Ok(())
+        Ok(line)
     }
 
     fn local_files(&self) -> Result<(PathBuf, PathBuf), String> {
@@ -283,4 +288,37 @@ impl<T> Loaded<T> {
 fn threads() -> i32 {
     let all = std::thread::available_parallelism().map_or(2, usize::from);
     (all / 2).clamp(1, 4) as i32
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use axum::{routing::post, Json, Router};
+    use serde_json::json;
+
+    /// The second look at the child's words and the answer are asked at the same moment.
+    #[tokio::test]
+    async fn two_questions_do_not_wait_for_each_other() {
+        let both = Arc::new(tokio::sync::Barrier::new(2));
+        let answer = move || {
+            let both = both.clone();
+            async move {
+                both.wait().await;
+                Json(json!({"choices": [{"message": {"content": "Мур."}}]}))
+            }
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, Router::new().route("/v1/chat/completions", post(answer))).await });
+
+        let dir = tempfile::tempdir().unwrap();
+        let engine = Engine::new(Home::at(dir.path()));
+        engine.choose(Settings { provider: Provider::Local, local_model: catalog::ADVISED.name.into(), ..Default::default() }).await.unwrap();
+        *engine.local.lock().await = Some(LocalModel::pretending(address));
+        let question = Question { system: String::new(), user: "Кто ты?".into(), max_tokens: 20, exact: false };
+        let answers = tokio::time::timeout(Duration::from_secs(5), async { tokio::join!(engine.think(&question), engine.think(&question)) }).await;
+        assert_eq!(answers.expect("one question waits for the other"), (Ok("Мур.".to_string()), Ok("Мур.".to_string())));
+        engine.rest().await;
+        assert!(!engine.health().brain);
+    }
 }

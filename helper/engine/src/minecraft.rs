@@ -258,7 +258,7 @@ fn keep_worlds(home: &Home, worlds: &Path) -> Result<PathBuf, String> {
         .map(|n| parent.join(if n == 1 { "Borya worlds".to_string() } else { format!("Borya worlds {n}") }))
         .find(|path| !path.exists())
         .ok_or("no free name for the worlds")?;
-    std::fs::rename(worlds, &to).map_err(|e| format!("the worlds were not moved, nothing was removed: {e}"))?;
+    std::fs::rename(worlds, &to).map_err(|e| format!("the worlds were not moved and stay in {}: {e}", worlds.display()))?;
     Ok(to)
 }
 
