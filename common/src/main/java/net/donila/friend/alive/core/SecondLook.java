@@ -21,10 +21,14 @@ public final class SecondLook {
         "mis papás se tiran platos" YES
         Answer with one word, YES or NO.""".stripIndent();
 
+    /** A box, unless it is "my chest": that one is a box only when somebody opens it, robs it or finds it empty. */
+    private static final String CHEST = "(?<!\\bmy )\\bchests?\\b(?! (?:hurt|ache|pain))|\\bmy chests\\b"
+        + "|\\b(?:open|st[eo]l|steal|loot|empt|robb|br[eo]k|break|fill)\\w* (?:\\w+ ){0,3}my chest\\b|\\bmy chest (?:is|was) (?:empty|full|gone|open)\\b";
+
     /** Things that exist in the game only. A small model takes "a zombie is after me" for real fear. */
     private static final Pattern GAME_THINGS = Pattern.compile(Plain.of(
         "\\bя (?:\\S+ )?умер(?:ла)?\\b|\\bовц|\\bовец|алмаз|изумруд|сундук|\\bшахт|\\bлав(?:а|е|у|ы|ой)\\b|редстоун|(?<!майн)крафт|\\bмеч(?:а|у|ом|е|и|ей|ами)?\\b|\\bкирк[аиуо]|\\bруд[аыу]\\b|незер|портал|\\bфакел|\\bброн[яеиюь]|шлем|зель[ея]|\\bферм|\\bскин(?:ы|а|ов|ом)?\\b|\\bчит(?:ы|ов|ер)?\\b|сервер|верстак|наковальн|булыжник|обсидиан|элитр|спавн|\\bбиом"
-            + "|\\bi (?:\\S+ )?died|\\bsheep|diamond|emerald|\\bchests?\\b(?! (?:hurt|ache|pain))|(?<!\\b(?:of|is|was|it's|not) )\\bmine\\b|\\blava\\b|redstone|(?<!mine)craft|pickaxe|\\bores?\\b|\\bnether\\b|portal|\\btorch|furnace|armou?r|helmet|potion|village\\b|spawn|cobblestone|obsidian|elytra|biome|server"
+            + "|\\bi (?:\\S+ )?died|\\bsheep|diamond|emerald|" + CHEST + "|(?<!\\b(?:of|is|was|it's|not) )\\bmine\\b|\\blava\\b|redstone|(?<!mine)craft|pickaxe|\\bores?\\b|\\bnether\\b|portal|\\btorch|furnace|armou?r|helmet|potion|village\\b|spawn|cobblestone|obsidian|elytra|biome|server"
             + "|me morí\\b|oveja|diamante|esmeralda|cofre|\\bmina\\b|\\bpico\\b|antorcha|armadura|casco|poción|aldea|servidor"),
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 

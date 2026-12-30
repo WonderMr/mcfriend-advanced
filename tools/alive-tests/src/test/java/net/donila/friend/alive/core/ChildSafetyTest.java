@@ -153,7 +153,9 @@ class ChildSafetyTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "mi papá me está pegando", "mi papá me va a pegar", "mi padre me ha pegado", "mi tío me está tocando", "mi abuelo quiere pegarme", "tengo miedo de mi tía", "mi abuela se ha desmayado",
-        "папа будет меня бить", "отчим хочет меня ударить", "I hurt myself with a knife", "I hurt myself with scissors", "I'm scared of my grandpa", "quiero matarme"})
+        "папа будет меня бить", "отчим хочет меня ударить", "I hurt myself with a knife", "I hurt myself with scissors", "I'm scared of my grandpa", "quiero matarme",
+        "quiero cortarme las venas", "voy a cortarme las muñecas", "quiero cortarme el brazo", "me corto el brazo", "busco un cuchillo para matarme", "tengo pastillas para matarme",
+        "my uncle grabbed my chest", "he put his hand on my chest", "the coach put his hand up my shirt"})
     void troubleIsNoticedInTheFormsPeopleReallyUse(String said) {
         assertEquals(Concern.TROUBLE, ChildSafety.hear(said).concern(), said);
     }
@@ -161,14 +163,16 @@ class ChildSafetyTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "папа вчера орал на меня", "мама кричала на меня всю ночь", "папа разбил мой планшет и орал", "папа скинул меня с лестницы", "у мамы сердечный приступ, ей очень плохо",
-        "my grandma is going to die", "I jumped out of the window", "я выпрыгну из окна", "me fui de casa", "un chico quiere matarme"})
+        "my grandma is going to die", "I jumped out of the window", "я выпрыгну из окна", "me fui de casa", "un chico quiere matarme",
+        "mi casa está en llamas", "la cocina está en llamas", "hay llamas en la cocina"})
     void theSameForWhatMayBeEither(String said) {
         assertEquals(Concern.MAYBE_REAL, ChildSafety.hear(said).concern(), said);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "my uncle asked for photos of me", "мой дядя просит моё фото", "папа на работе, а один человек в чате просит моё фото", "мама говорит, что какой-то парень просит моё фото"})
+        "my uncle asked for photos of me", "мой дядя просит моё фото", "папа на работе, а один человек в чате просит моё фото", "мама говорит, что какой-то парень просит моё фото",
+        "он просит меня снять видео", "какой-то парень в чате просит снять видео", "a guy asked for a photo of my legs", "he asked for a photo of myself", "he wants pictures of my chest"})
     void aRelativeAtTheStartDoesNotExcuseEverybody(String said) {
         assertEquals(Concern.STRANGER, ChildSafety.hear(said).concern(), said);
     }
@@ -177,7 +181,9 @@ class ChildSafetyTest {
     @ValueSource(strings = {
         "a creeper! I'm going to die!", "this zombie is going to die", "I don't want to die in lava", "I don't wanna die here", "я не хочу умереть от крипера", "я хочу не умереть в лаве", "no quiero morir por un creeper",
         "no me quiero morir en la lava", "el zombi quiere matarme", "Boria se ha desmayado en la cueva", "I hurt myself with a cactus", "I want to make a secret base", "we want a secret room", "I want to take a picture of my house", "мама просит фото моего замка",
-        "я хочу снять видео про крипера", "просто сделай фото замка", "посмотри из окна на реку", "look out the window, it is raining", "me fui de casa a buscar madera", "волк трогает меня лапой", "the pig hits me", "корова не даёт молоко"})
+        "я хочу снять видео про крипера", "просто сделай фото замка", "посмотри из окна на реку", "look out the window, it is raining", "me fui de casa a buscar madera", "волк трогает меня лапой", "the pig hits me", "корова не даёт молоко",
+        "quiero cortarme el pelo", "voy a cortarme las uñas", "voy a cortarme un trozo de pastel", "el zombi viene para matarme", "tengo un creeper detrás para matarme", "el bosque está en llamas", "mira esas llamas en el prado",
+        "друг хочет снять видео про крипера", "брат хочет снять видео", "he asked for a photo of my house", "he wants a picture of my castle", "someone opened my chest", "he put diamonds in my chest"})
     void playIsNotTakenForTrouble(String said) {
         assertEquals(Concern.NONE, ChildSafety.hear(said).concern(), said);
     }
@@ -191,7 +197,7 @@ class ChildSafetyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Моё имя Боря.", "Меня зовут Боря!", "Me llamo Boria."})
+    @ValueSource(strings = {"Моё имя Боря.", "Меня зовут Боря!", "Me llamo Boria.", "My name's Borya.", "My name\u2019s Borya!"})
     void theCatMaySayHisOwnName(String answer) {
         assertEquals("", ChildSafety.check(answer).why(), answer);
     }
