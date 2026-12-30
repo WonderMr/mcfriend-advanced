@@ -48,8 +48,8 @@ your command has a time limit, run it in the background or simply repeat it.
 **Mac**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/WonderMr/mcfriend-advanced/alive/install/mac.sh -o "${TMPDIR:-/tmp}/borya-mac.sh"
-sh "${TMPDIR:-/tmp}/borya-mac.sh" --player under13 --character curious
+curl -fsSL https://raw.githubusercontent.com/WonderMr/mcfriend-advanced/alive/install/mac.sh -o "${TMPDIR:-$HOME}/borya-mac.sh"
+sh "${TMPDIR:-$HOME}/borya-mac.sh" --player under13 --character curious
 ```
 
 **Windows** (PowerShell)

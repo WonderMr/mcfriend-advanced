@@ -175,9 +175,16 @@ fn show_program() -> Result<(), String> {
     Ok(())
 }
 
+/// A game may still need his voice: then only the window goes away.
 #[tauri::command]
-fn leave(handle: AppHandle) {
-    handle.exit(0);
+fn leave(handle: AppHandle, app: State<'_, App>) {
+    let removed = Installed::load(app.engine.home()).launcher.is_none();
+    match handle.get_webview_window(WINDOW) {
+        Some(window) if !removed && !app.engine.is_alone() => {
+            let _ = window.close();
+        }
+        _ => handle.exit(0),
+    }
 }
 
 async fn in_background<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -383,8 +390,11 @@ fn start(handle: &AppHandle, engine: Arc<Engine>) {
             eprintln!("door: {e}");
         }
     });
-    #[cfg(unix)]
-    tauri::async_runtime::spawn(leave_when_told(handle.clone()));
+    let told = handle.clone();
+    tauri::async_runtime::spawn(async move {
+        told_to_leave().await;
+        told.exit(0);
+    });
     let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
         loop {
@@ -396,13 +406,24 @@ fn start(handle: &AppHandle, engine: Arc<Engine>) {
     });
 }
 
-/// Activity Monitor and `kill` ask with a signal. Without this the model would stay in memory on its own.
+/// Activity Monitor, `kill` and Ctrl+C ask with a signal. Without this the model would stay in memory on its own.
 #[cfg(unix)]
-async fn leave_when_told(handle: AppHandle) {
-    if let Ok(mut told) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
-        told.recv().await;
-        handle.exit(0);
+async fn told_to_leave() {
+    use tokio::signal::unix::{signal, SignalKind};
+    if let (Ok(mut end), Ok(mut stop)) = (signal(SignalKind::terminate()), signal(SignalKind::interrupt())) {
+        tokio::select! {
+            _ = end.recv() => {}
+            _ = stop.recv() => {}
+        }
+    } else {
+        std::future::pending::<()>().await;
     }
+}
+
+/// Windows has no such question for a program with a window; the next start ends what was left behind.
+#[cfg(not(unix))]
+async fn told_to_leave() {
+    std::future::pending::<()>().await;
 }
 
 #[cfg(test)]

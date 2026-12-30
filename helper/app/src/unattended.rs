@@ -66,6 +66,10 @@ pub async fn install(home: Home, the_mod: &Path, args: &[String]) -> Result<(), 
     if server::is_open(&home) {
         return Err("Borya is running. Close Minecraft and the window of Borya, then repeat".into());
     }
+    // A model without its Borya would keep its memory and its files.
+    if let Ok(me) = std::env::current_exe() {
+        setup::end_running(&home, &me);
+    }
     let need = setup::size(&home, &wish.settings)?;
     if computer::free_space(home.path()).is_some_and(|free| free < need.disk) {
         return Err(format!("not enough space on the disk: {} MB must be free", megabytes(need.disk)));
@@ -91,7 +95,10 @@ pub async fn install(home: Home, the_mod: &Path, args: &[String]) -> Result<(), 
     crate::remember_program(&home)?;
     let engine = Engine::new(home);
     engine.choose(wish.settings).await?;
-    let tried = try_out(&engine).await;
+    let tried = tokio::select! {
+        tried = try_out(&engine) => tried,
+        () = crate::told_to_leave() => Err("stopped. Everything is in its place, repeat to check it".into()),
+    };
     engine.rest().await;
     tried
 }

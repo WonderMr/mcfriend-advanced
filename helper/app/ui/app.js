@@ -110,8 +110,10 @@ async function parent() {
   const provider = chosen.provider;
   const there = await invoke("has_key", { provider }).catch(() => false);
   const zeroNeeded = provider === "openai" && chosen.player === "under13";
-  const agree = h("input", { type: "checkbox", checked: !!chosen.parent_agreed });
-  const zero = h("input", { type: "checkbox", checked: !!chosen.zero_retention });
+  // What was agreed for one provider and one age says nothing about another.
+  const asBefore = provider === pc.settings.provider && chosen.player === pc.settings.player;
+  const agree = h("input", { type: "checkbox", checked: asBefore && !!pc.settings.parent_agreed });
+  const zero = h("input", { type: "checkbox", checked: asBefore && !!pc.settings.zero_retention });
   const key = h("input", { type: "password", id: "key", autocomplete: "off", spellcheck: "false" });
   const wrong = h("p", { class: "bad", role: "alert" });
   const go = button(t("next"), async () => {
@@ -212,22 +214,26 @@ function test() {
   const answer = h("p", { role: "status" });
   const hold = button(t("hold"), () => {});
   hold.classList.add("main");
-  let open = false;
-  const begin = async event => {
-    if (open || event.type === "keydown" && ![" ", "Enter"].includes(event.key) || event.repeat) return;
+  let opened;         // the microphone, from the press until the words are there
+  let ending = false;
+  const begin = event => {
+    if (opened || event.type === "keydown" && ![" ", "Enter"].includes(event.key) || event.repeat) return;
     event.preventDefault();
-    open = true;
     playing?.pause();
     cat.classList.add("listens");
     hold.textContent = t("listening");
-    try { await invoke("hear_start"); } catch { open = false; end(true); heard.textContent = t("no_microphone"); }
+    opened = invoke("hear_start");
+    opened.catch(end);
   };
-  const end = async failed => {
+  const end = async () => {
     cat.classList.remove("listens");
     hold.textContent = t("hold");
-    if (failed === true || !open) return;
-    open = false;
-    const got = await invoke("hear_stop").catch(() => ({ problem: "no_microphone" }));
+    if (!opened || ending) return;
+    ending = true;
+    // The button may be released before the microphone has opened. Then it would stay open for nobody.
+    const got = await opened.then(() => invoke("hear_stop")).catch(() => ({ problem: "no_microphone" }));
+    opened = undefined;
+    ending = false;
     const place = got.problem === "not_allowed" && pc.system === "macos" ? "not_allowed_mac" : got.problem;
     heard.className = got.problem ? "bad" : "good";
     heard.textContent = got.problem ? t(place) : `${t("heard")} ${got.text}`;

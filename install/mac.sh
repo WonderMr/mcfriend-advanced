@@ -49,7 +49,13 @@ mkdir "$work/disk"
 hdiutil attach "$work/$package" -nobrowse -readonly -noautoopen -mountpoint "$work/disk" -quiet || fail "$package cannot be opened"
 codesign --verify --deep --strict "$work/disk/Borya.app" || fail "the program is damaged"
 # An older Borya leaves politely and takes the model out of memory.
-pkill -TERM -f "$app/Contents/MacOS/borya" 2>/dev/null && sleep 3
+if pkill -TERM -f "$app/Contents/MacOS/borya" 2>/dev/null; then
+    left=15
+    while pgrep -f "$app/Contents/MacOS/borya" >/dev/null; do
+        [ "$left" -gt 0 ] || fail "Borya is still running. Quit him, then repeat"
+        left=$((left - 1)); sleep 1
+    done
+fi
 rm -rf "$app"
 ditto "$work/disk/Borya.app" "$app" || fail "the program was not copied to $applications"
 echo "installed: $app"
