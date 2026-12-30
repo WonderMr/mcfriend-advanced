@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "borya-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "borya-engine",
  "objc2-foundation",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "borya-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anthropic",
  "axum",
